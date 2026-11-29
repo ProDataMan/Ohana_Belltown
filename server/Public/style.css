@@ -3958,3 +3958,50 @@ h3.scan-feature-try {
     transition: none;
   }
 }
+
+/* "Latest on Instagram" on the home page (instagram-feed.js). */
+.instagram-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.instagram-grid .instagram-media {
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+.instagram-rows {
+  display: grid;
+  gap: 0.6rem;
+}
+
+/* Holiday (one-day) deals on /specials. */
+.daily-deals li.one-off .daily-deal-day {
+  color: var(--pink-text);
+  font-weight: 800;
+}
+
+/* Yoshi's "hear it" button. */
+.yoshi-sound {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 2;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  font-size: 1.2rem;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(20, 16, 28, 0.2);
+}
+
+.yoshi-card {
+  position: relative;
+}

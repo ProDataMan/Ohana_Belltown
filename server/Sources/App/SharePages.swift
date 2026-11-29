@@ -98,13 +98,27 @@ enum SharePages {
         let calendar = BusinessHoursCalculator.calendar
         let dayName = BusinessHoursCalculator.dayNames[deal.weekday]
         let today = calendar.component(.weekday, from: now)
-        let daysAhead = (deal.weekday - today + 7) % 7
-        let next = calendar.date(byAdding: .day, value: daysAhead, to: now) ?? now
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
         formatter.dateFormat = "EEEE, MMMM d"
-        let when = daysAhead == 0 ? "Today!" : "Next one: \(formatter.string(from: next))"
+        let when: String
+        let eyebrow: String
+        let every: String
+        if let date = deal.date, let day = DailySpecialsStore.parseDay(date) {
+            let dayText = formatter.string(from: day)
+            eyebrow = "One day only"
+            every = "on \(dayText)"
+            if date == DailySpecialsStore.dayString(now) { when = "Today!" }
+            else if date < DailySpecialsStore.dayString(now) { when = "This one's over. See what's on now:" }
+            else { when = dayText }
+        } else {
+            let daysAhead = (deal.weekday - today + 7) % 7
+            let next = calendar.date(byAdding: .day, value: daysAhead, to: now) ?? now
+            when = daysAhead == 0 ? "Today!" : "Next one: \(formatter.string(from: next))"
+            eyebrow = "Every \(dayName)"
+            every = "every \(dayName)"
+        }
 
         var dishes: [(id: String, item: MenuItem)] = []
         for category in menu?.categories ?? [] {
@@ -113,7 +127,7 @@ enum SharePages {
             }
         }
         let photo = dishes.compactMap { $0.item.images.first }.first
-        let description = "\(deal.deal) every \(dayName) at Ohana Belltown." + (deal.details.map { " \($0)" } ?? "")
+        let description = "\(deal.deal) \(every) at Ohana Belltown." + (deal.details.map { " \($0)" } ?? "")
         let dishList = dishes.map { dish in
             """
             <li><a href="/dish/\(escape(dish.id))">\(dish.item.images.first.map { "<img src=\"\(escape($0.hasPrefix("/uploads/") ? $0 + "?w=480" : $0))\" alt=\"\" loading=\"lazy\" onerror=\"this.style.visibility='hidden'\" />" } ?? "")<span>\(escape(dish.item.name))</span></a></li>
@@ -121,7 +135,7 @@ enum SharePages {
         }.joined()
         let body = """
         \(photo.map { "<img class=\"share-photo\" src=\"\(escape($0.hasPrefix("/uploads/") ? $0 + "?w=960" : $0))\" alt=\"\" />" } ?? "")
-        <p class="eyebrow">Every \(escape(dayName))</p>
+        <p class="eyebrow">\(escape(eyebrow))</p>
         <h1>\(escape(deal.title))</h1>
         <p class="share-deal">\(escape(deal.deal))</p>
         \(deal.details.map { "<p>\(escape($0))</p>" } ?? "")

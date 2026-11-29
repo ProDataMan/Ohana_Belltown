@@ -18,6 +18,11 @@ struct DailySpecial: Codable, Content, Equatable {
     /// popup's photo and "See" button.
     var itemNames: [String]
     var active: Bool
+    /// "yyyy-MM-dd" for a one-off holiday deal (New Year's Eve…): it runs on
+    /// that date only, instead of every week. `weekday` is set from it.
+    var date: String? = nil
+
+    var isOneOff: Bool { date != nil }
 }
 
 struct DailySpecialsData: Codable, Content, Equatable {
@@ -71,13 +76,40 @@ final class DailySpecialsStore: @unchecked Sendable {
         return data
     }
 
+    static func dayString(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = BusinessHoursCalculator.calendar
+        formatter.timeZone = BusinessHoursCalculator.calendar.timeZone
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    static func parseDay(_ text: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.calendar = BusinessHoursCalculator.calendar
+        formatter.timeZone = BusinessHoursCalculator.calendar.timeZone
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        guard let date = formatter.date(from: text), formatter.string(from: date) == text else { return nil }
+        return date.addingTimeInterval(12 * 3600)
+    }
+
+    /// Weekly deals, plus one-off holiday deals from today through the next
+    /// two weeks (listed first, by date). A one-off deal on a weekly deal's
+    /// day replaces it that day.
     func publicView(now: Date = Date()) -> DailySpecialsPublic {
         let weekday = BusinessHoursCalculator.calendar.component(.weekday, from: now)
+        let today = Self.dayString(now)
+        let horizon = Self.dayString(now.addingTimeInterval(14 * 86400))
         let active = get().specials.filter(\.active)
+        let weekly = active.filter { !$0.isOneOff }
+        let oneOffs = active.filter { ($0.date ?? "") >= today && ($0.date ?? "") <= horizon }.sorted { ($0.date ?? "") < ($1.date ?? "") }
+        let todaysOneOffs = oneOffs.filter { $0.date == today }
         let order = BusinessHoursCalculator.displayOrder
         return DailySpecialsPublic(
-            today: active.filter { $0.weekday == weekday },
-            week: active.sorted { (order.firstIndex(of: $0.weekday) ?? 0, $0.title) < (order.firstIndex(of: $1.weekday) ?? 0, $1.title) },
+            today: todaysOneOffs.isEmpty ? weekly.filter { $0.weekday == weekday } : todaysOneOffs,
+            week: oneOffs + weekly.sorted { (order.firstIndex(of: $0.weekday) ?? 0, $0.title) < (order.firstIndex(of: $1.weekday) ?? 0, $1.title) },
             todayWeekday: weekday
         )
     }
@@ -91,6 +123,14 @@ final class DailySpecialsStore: @unchecked Sendable {
             special.details = special.details?.trimmingCharacters(in: .whitespacesAndNewlines)
             if special.details?.isEmpty == true { special.details = nil }
             special.itemNames = special.itemNames.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            special.date = special.date?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if special.date?.isEmpty == true { special.date = nil }
+            if let date = special.date {
+                guard let day = Self.parseDay(date) else {
+                    throw Abort(.badRequest, reason: "A holiday deal's date should look like 2026-12-31.")
+                }
+                special.weekday = BusinessHoursCalculator.calendar.component(.weekday, from: day)
+            }
             guard (1...7).contains(special.weekday) else {
                 throw Abort(.badRequest, reason: "Each special needs a day of the week.")
             }

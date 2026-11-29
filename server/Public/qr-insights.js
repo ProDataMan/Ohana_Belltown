@@ -254,6 +254,29 @@ function renderScanFeatures() {
   );
 }
 
+/// Yoshi's "It's not Happy Hour, brah!" popup (Happy Hour card scanned
+/// outside Happy Hour): do those guests stay, order, and come back?
+function renderYoshi() {
+  const el = document.getElementById('yoshi-insights');
+  const y = insights.yoshi;
+  if (!y) {
+    el.innerHTML = '<h3>Yoshi: "It\'s not Happy Hour, brah!"</h3><p class="hint">Yoshi hasn\'t popped up in this range (he shows when the Happy Hour card is scanned outside Happy Hour).</p>';
+    return;
+  }
+  const minutes = y.averageSeconds != null ? `${(y.averageSeconds / 60).toFixed(1)} min` : '—';
+  el.innerHTML = `
+    <h3>Yoshi: "It's not Happy Hour, brah!"</h3>
+    <p class="hint">Visits where the Happy Hour card was scanned outside Happy Hour and Yoshi popped up. "Came back during Happy Hour" counts phones that scanned again later, during Happy Hour, in this range.</p>
+    ${table(['Shown', 'Kept browsing', 'Average visit', 'Matched a POS ticket', 'Came back during Happy Hour'], [[
+      y.shown,
+      `${y.keptBrowsing} (${pct(y.shown ? y.keptBrowsing / y.shown : null)})`,
+      minutes,
+      insights.pos ? `${y.visitsWithTicket} (${pct(y.shown ? y.visitsWithTicket / y.shown : null)})` : 'Import POS orders to see',
+      `${y.phonesBackDuringHappyHour} of ${y.phones} phones (${pct(y.phones ? y.phonesBackDuringHappyHour / y.phones : null)})`,
+    ]])}
+  `;
+}
+
 function renderItems() {
   const hasPos = Boolean(insights.pos);
   const rows = insights.items.map((i) => {
@@ -339,6 +362,7 @@ async function loadInsights() {
     renderHappyHour();
     renderPos();
     renderScanFeatures();
+    renderYoshi();
     renderItems();
     renderSearches();
     renderPaths();

@@ -356,6 +356,16 @@ func routes(_ app: Application) throws {
         return try DailySpecialsStore.shared.save(try req.content.decode(DailySpecialsData.self))
     }
 
+    // "Latest on Instagram" on the home page (InstagramPosts.swift).
+    app.get("api", "instagram-posts") { _ -> InstagramPostsData in
+        InstagramPostsStore.shared.get()
+    }
+
+    app.put("api", "instagram-posts") { req throws -> InstagramPostsData in
+        _ = try requireStaffAccess(req)
+        return try InstagramPostsStore.shared.save(try req.content.decode(InstagramPostsData.self))
+    }
+
     // What /hours-admin.html edits.
     app.get("api", "hours", "edit") { req throws -> BusinessHoursData in
         try requireAdmin(req)
@@ -1476,6 +1486,7 @@ func routes(_ app: Application) throws {
         ("pos-orders.html", "staff/pos-orders.html", true),
         ("hours-admin.html", "staff/hours-admin.html", true),
         ("daily-specials-admin.html", "staff/daily-specials-admin.html", true),
+        ("instagram-admin.html", "staff/instagram-admin.html", false),
         ("staff-rewards-admin.html", "staff/staff-rewards-admin.html", true),
         ("competitor-pricing-admin.html", "staff/competitor-pricing-admin.html", true),
         ("competitor-pricing-upload.html", "staff/competitor-pricing-upload.html", true),

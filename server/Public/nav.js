@@ -158,6 +158,7 @@ function insertStaffNavDropdown() {
       <a href="/pos-orders.html">POS Orders</a>
       <a href="/hours-admin.html">Hours</a>
       <a href="/daily-specials-admin.html">Daily Specials</a>
+      <a href="/instagram-admin.html">Instagram Posts</a>
       <a href="/staff-rewards-admin.html">Staff Rewards</a>
       <a href="/competitor-pricing-admin.html">Competitor Pricing</a>
       <a href="/swag-admin.html">Swag</a>

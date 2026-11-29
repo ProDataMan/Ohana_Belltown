@@ -180,6 +180,74 @@ function renderActionMatrix(el, counts, { keyHeader, visitsByKey }) {
   `;
 }
 
+/// "Social & Sharing": shares, calendar adds, review taps and visits from
+/// social networks and shared links, per week (Monday start), from the
+/// per-day counts in the summary.
+const SOCIAL_SOURCES = {
+  share: (src) => src === 'share',
+  social: (src) => /^(instagram|facebook|tiktok|x|threads)/.test(src),
+  google: (src) => src === 'google-business' || src === 'google-maps',
+};
+
+function weekStart(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+  return date;
+}
+
+function socialRowsByWeek(days) {
+  const weeks = new Map();
+  for (const day of days || []) {
+    const start = weekStart(day.date);
+    const key = start.toISOString().slice(0, 10);
+    if (!weeks.has(key)) weeks.set(key, { start, share: 0, calendar: 0, review: 0, fromShare: 0, fromSocial: 0, fromGoogle: 0 });
+    const row = weeks.get(key);
+    for (const [key2, count] of Object.entries(day.actionPageCounts || {})) {
+      const action = key2.split('|')[0];
+      if (action === 'share') row.share += count;
+      else if (action === 'add-to-calendar') row.calendar += count;
+      else if (action === 'review' || action === 'social:google-reviews') row.review += count;
+    }
+    for (const [src, count] of Object.entries(day.sourceCounts || {})) {
+      if (SOCIAL_SOURCES.share(src)) row.fromShare += count;
+      else if (SOCIAL_SOURCES.social(src)) row.fromSocial += count;
+      else if (SOCIAL_SOURCES.google(src)) row.fromGoogle += count;
+    }
+  }
+  return [...weeks.values()].sort((a, b) => b.start - a.start);
+}
+
+function renderSocial(summary) {
+  const rows = socialRowsByWeek(summary.days);
+  const total = (k) => rows.reduce((s, r) => s + r[k], 0);
+  renderSummaryPills(document.getElementById('social-summary'), rows.length
+    ? [
+        { label: `Shares: ${total('share')}`, cls: total('share') ? 'pill-approved' : '' },
+        { label: `Review taps: ${total('review')}` },
+        { label: `Calendar adds: ${total('calendar')}` },
+        { label: `Visits from social: ${total('fromSocial')}` },
+        { label: `Visits from shared links: ${total('fromShare')}` },
+      ]
+    : [{ label: 'No data yet.' }]);
+  const el = document.getElementById('social-weekly');
+  if (!rows.length) {
+    el.innerHTML = '<p class="hint">No data yet.</p>';
+    return;
+  }
+  const fmt = (d) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  el.innerHTML = `
+    <div class="data-table">
+      <table>
+        <thead><tr><th>Week of</th><th>Shares</th><th>Calendar adds</th><th>Review taps</th><th>Visits from shared links</th><th>Visits from Instagram/Facebook/TikTok</th><th>Visits from Google Business</th></tr></thead>
+        <tbody>
+          ${rows.map((r) => `<tr><td>${fmt(r.start)}</td><td>${r.share || ''}</td><td>${r.calendar || ''}</td><td>${r.review || ''}</td><td>${r.fromShare || ''}</td><td>${r.fromSocial || ''}</td><td>${r.fromGoogle || ''}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
 function renderTrafficAndActions(summary) {
   const totalActions = summary.actions.reduce((s, a) => s + a.count, 0);
   renderSummaryPills(
@@ -260,6 +328,7 @@ async function loadAnalytics() {
       </div>
     `;
     renderTrafficAndActions(summary);
+    renderSocial(summary);
 
     const maxCount = Math.max(1, ...summary.days.map((d) => Object.values(d.counts).reduce((a, b) => a + b, 0)));
     const peakDay = summary.days.reduce((best, d) => {

@@ -97,11 +97,18 @@ async function loadDailyDeals() {
     if (!data.week.length) return;
     const days = ['', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const esc = (v) => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const todayIds = new Set(data.today.map((d) => d.id));
+    // A one-off holiday deal shows its date ("Thu, Dec 31") instead of a weekday.
+    const dayLabel = (deal) => {
+      if (!deal.date) return days[deal.weekday];
+      const [y, m, d] = deal.date.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    };
     list.innerHTML = data.week
       .map(
         (deal) => `
-        <li class="${deal.weekday === data.todayWeekday ? 'today' : ''}">
-          <span class="daily-deal-day">${days[deal.weekday]}${deal.weekday === data.todayWeekday ? ' &middot; today' : ''}</span>
+        <li class="${todayIds.has(deal.id) ? 'today' : ''}${deal.date ? ' one-off' : ''}">
+          <span class="daily-deal-day">${dayLabel(deal)}${todayIds.has(deal.id) ? ' &middot; today' : ''}</span>
           <a href="/deal/${encodeURIComponent(deal.id)}"><strong>${esc(deal.title)}</strong></a>: ${esc(deal.deal)}
           ${deal.details ? `<span class="hint">${esc(deal.details)}</span>` : ''}
         </li>

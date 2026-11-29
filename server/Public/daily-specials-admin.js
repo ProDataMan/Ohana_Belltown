@@ -30,16 +30,18 @@ function postLinks(id) {
   `;
 }
 
-function specialRow(special = { id: '', weekday: 2, title: '', deal: '', details: '', itemNames: [], active: true }) {
+function specialRow(special = { id: '', weekday: 2, title: '', deal: '', details: '', itemNames: [], active: true, date: null }) {
   const picked = new Set(special.itemNames);
   return `
     <section class="panel daily-special-row" data-id="${escapeHtmlSpecials(special.id)}">
       <div class="hours-admin-row">
         <label>Day
           <select class="sp-weekday">
-            ${SPECIAL_DAYS.map(([n, name]) => `<option value="${n}" ${n === special.weekday ? 'selected' : ''}>${name}</option>`).join('')}
+            ${SPECIAL_DAYS.map(([n, name]) => `<option value="${n}" ${n === special.weekday && !special.date ? 'selected' : ''}>Every ${name}</option>`).join('')}
+            <option value="date" ${special.date ? 'selected' : ''}>One day only (holiday)</option>
           </select>
         </label>
+        <label class="sp-date-label" ${special.date ? '' : 'hidden'}>Date <input type="date" class="sp-date" value="${escapeHtmlSpecials(special.date || '')}" /></label>
         <label class="featured-toggle"><input type="checkbox" class="sp-active" ${special.active ? 'checked' : ''} /> On</label>
         <button type="button" class="secondary sp-remove">Remove</button>
       </div>
@@ -83,7 +85,8 @@ function collectSpecials() {
   return {
     specials: Array.from(document.querySelectorAll('.daily-special-row')).map((row) => ({
       id: row.dataset.id || '',
-      weekday: Number(row.querySelector('.sp-weekday').value),
+      weekday: row.querySelector('.sp-weekday').value === 'date' ? 1 : Number(row.querySelector('.sp-weekday').value),
+      date: row.querySelector('.sp-weekday').value === 'date' ? row.querySelector('.sp-date').value || '' : null,
       title: row.querySelector('.sp-title').value.trim(),
       deal: row.querySelector('.sp-deal').value.trim(),
       details: row.querySelector('.sp-details').value.trim() || null,
@@ -112,6 +115,12 @@ document.getElementById('special-rows').addEventListener('click', async (event) 
   }
   const remove = event.target.closest('.sp-remove');
   if (remove) remove.closest('.daily-special-row').outerHTML = '';
+});
+
+document.getElementById('special-rows').addEventListener('change', (event) => {
+  if (!event.target.classList.contains('sp-weekday')) return;
+  const dateLabel = event.target.closest('.daily-special-row').querySelector('.sp-date-label');
+  dateLabel.hidden = event.target.value !== 'date';
 });
 
 document.getElementById('special-rows').addEventListener('input', (event) => {

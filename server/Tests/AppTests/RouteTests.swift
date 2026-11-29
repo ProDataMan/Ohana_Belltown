@@ -45,6 +45,7 @@ final class RouteTests: XCTestCase {
         PosOrderStore.shared.configure(dataDirectory: tempDir.path)
         BusinessHoursStore.shared.configure(dataDirectory: tempDir.path)
         DailySpecialsStore.shared.configure(dataDirectory: tempDir.path)
+        InstagramPostsStore.shared.configure(dataDirectory: tempDir.path)
     }
 
     override func tearDown() async throws {
@@ -2579,6 +2580,29 @@ final class RouteTests: XCTestCase {
         }
         try app.test(.GET, "api/guest-photos") { res in
             XCTAssertEqual(try res.content.decode([GuestWallPhoto].self).count, 0)
+        }
+    }
+
+    func testInstagramPostsAreStaffPickedAndCleanedUp() throws {
+        XCTAssertEqual(InstagramPostsData.permalink("https://www.instagram.com/p/DAbc123_x/?igsh=xyz"), "https://www.instagram.com/p/DAbc123_x/")
+        XCTAssertEqual(InstagramPostsData.permalink("https://instagram.com/ohanabelltown/reel/C9zz/"), "https://www.instagram.com/reel/C9zz/")
+        XCTAssertNil(InstagramPostsData.permalink("https://example.com/p/abc/"))
+        XCTAssertNil(InstagramPostsData.permalink("https://www.instagram.com/ohanabelltown/"))
+
+        let body = ByteBuffer(string: #"{"posts":["https://www.instagram.com/p/AAA/?igsh=1","https://www.instagram.com/p/AAA/"]}"#)
+        try app.test(.PUT, "api/instagram-posts", headers: ["Content-Type": "application/json"], body: body) { res in
+            XCTAssertEqual(res.status, .unauthorized)
+        }
+        let (admin, _) = try makeAdminAndSecondAccount(username: "insta", password: "password123", role: "employee")
+        let staff: HTTPHeaders = ["Content-Type": "application/json", "Cookie": admin]
+        try app.test(.PUT, "api/instagram-posts", headers: staff, body: body) { res in
+            XCTAssertEqual(res.status, .ok)
+        }
+        try app.test(.GET, "api/instagram-posts") { res in
+            XCTAssertEqual(try res.content.decode(InstagramPostsData.self).posts, ["https://www.instagram.com/p/AAA/"], "tracking tags dropped, duplicates merged")
+        }
+        try app.test(.PUT, "api/instagram-posts", headers: staff, body: ByteBuffer(string: #"{"posts":["https://evil.example/p/x"]}"#)) { res in
+            XCTAssertEqual(res.status, .badRequest)
         }
     }
 

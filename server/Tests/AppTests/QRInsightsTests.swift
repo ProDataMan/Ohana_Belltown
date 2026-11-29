@@ -124,4 +124,19 @@ final class QRInsightsTests: XCTestCase {
         XCTAssertEqual(insights.returning.multiVisitDevicesInRange, 1)
         XCTAssertEqual(insights.returning.sameSectionDevices, 1)
     }
+
+    func testYoshiStatsCountWhoStayedAndWhoCameBackDuringHappyHour() {
+        var met1 = visit("y1", table: "30", device: "d1", start: -120, minutes: 8, source: "happy-hour-card", pages: ["/menu", "/sushi"])
+        met1.featureShown = [QRInsightsBuilder.yoshiFeatureName]
+        var met2 = visit("y2", table: "31", device: "d2", start: -100, minutes: 1, source: "happy-hour-card")
+        met2.featureShown = [QRInsightsBuilder.yoshiFeatureName]
+        let back = visit("y3", table: "30", device: "d1", start: 30, source: "happy-hour-card", pages: ["/happy-hour"])
+        let yoshi = build([met1, met2, back]).yoshi
+        XCTAssertEqual(yoshi?.shown, 2)
+        XCTAssertEqual(yoshi?.keptBrowsing, 1)
+        XCTAssertEqual(yoshi?.phones, 2)
+        XCTAssertEqual(yoshi?.phonesBackDuringHappyHour, 1, "d1 scanned again during Happy Hour")
+        XCTAssertEqual(yoshi?.averageSeconds ?? 0, 270, accuracy: 0.1)
+        XCTAssertNil(build([back]).yoshi, "no section when Yoshi never showed")
+    }
 }

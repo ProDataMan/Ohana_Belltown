@@ -126,4 +126,29 @@ final class DailySpecialsTests: XCTestCase {
         XCTAssertTrue(DailySpecialsStore.shared.publicView(now: monday).today.isEmpty, "a deal switched off doesn't show")
         XCTAssertEqual(DailySpecialsStore.shared.publicView(now: monday).week.map(\.title), ["Taco Tuesday"])
     }
+
+    func testHolidayDealRunsOnItsDateAndReplacesThatDaysWeeklyDeal() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        DailySpecialsStore.shared.configure(dataDirectory: dir.path)
+
+        var data = DailySpecialsStore.shared.get()
+        data.specials.append(DailySpecial(id: "", weekday: 1, title: "Musubi Madness", deal: "$4 musubis", details: nil, itemNames: [], active: true, date: "2026-12-07"))
+        let saved = try DailySpecialsStore.shared.save(data)
+        XCTAssertEqual(saved.specials.last?.weekday, 2, "the weekday is set from the date (Dec 7, 2026 is a Monday)")
+
+        let dec7 = iso.date(from: "2026-12-07T12:00:00-08:00")!
+        XCTAssertEqual(DailySpecialsStore.shared.publicView(now: dec7).today.map(\.title), ["Musubi Madness"], "replaces Musubi Monday that day")
+        let nov30 = iso.date(from: "2026-11-30T12:00:00-08:00")!
+        XCTAssertEqual(DailySpecialsStore.shared.publicView(now: nov30).today.map(\.title), ["Musubi Monday"])
+        XCTAssertEqual(DailySpecialsStore.shared.publicView(now: nov30).week.first?.title, "Musubi Madness", "listed first when it's within two weeks")
+        let nov1 = iso.date(from: "2026-11-01T12:00:00-08:00")!
+        XCTAssertFalse(DailySpecialsStore.shared.publicView(now: nov1).week.contains { $0.title == "Musubi Madness" }, "not listed weeks ahead")
+        let dec8 = iso.date(from: "2026-12-08T12:00:00-08:00")!
+        XCTAssertFalse(DailySpecialsStore.shared.publicView(now: dec8).week.contains { $0.title == "Musubi Madness" }, "gone once it's past")
+
+        data.specials.append(DailySpecial(id: "", weekday: 1, title: "Bad", deal: "x", details: nil, itemNames: [], active: true, date: "2026-13-40"))
+        XCTAssertThrowsError(try DailySpecialsStore.shared.save(data))
+    }
 }

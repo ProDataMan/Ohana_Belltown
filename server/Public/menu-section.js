@@ -1544,6 +1544,7 @@ async function showYoshiNotHappyHour(visit) {
   overlay.className = 'yoshi-overlay';
   overlay.innerHTML = `
     <div class="yoshi-card" role="dialog" aria-modal="true" aria-labelledby="yoshi-says">
+      <button type="button" class="yoshi-sound" aria-label="Hear Yosh say it">&#128266;</button>
       <div class="yoshi-stage">
         <p class="yoshi-bubble" id="yoshi-says">It's not Happy Hour, brah!</p>
         ${YOSHI_SVG}
@@ -1556,6 +1557,12 @@ async function showYoshiNotHappyHour(visit) {
   trackVisit('feature-shown', { itemName: "Yoshi: it's not Happy Hour" });
   const button = overlay.querySelector('.yoshi-ok');
   button.focus({ preventScroll: true });
+  const sound = overlay.querySelector('.yoshi-sound');
+  sound.addEventListener('click', () => playYoshiLine(true));
+  // Phones usually block sound until the guest taps something, so this
+  // only plays on its own where the browser allows it; the speaker button
+  // always works.
+  playYoshiLine(false);
 
   await new Promise((resolve) => {
     const close = () => {
@@ -1575,6 +1582,35 @@ async function showYoshiNotHappyHour(visit) {
       if (event.target === overlay) close();
     });
   });
+}
+
+/// Yosh's own recording of the line, if it's been added to the site
+/// (Public/audio/yoshi-not-happy-hour.m4a). Until then the speaker button
+/// reads the line aloud with the phone's built-in voice.
+const YOSHI_AUDIO_URL = '/audio/yoshi-not-happy-hour.m4a';
+let yoshiAudio = null;
+let yoshiAudioAvailable = null;
+
+async function playYoshiLine(tapped) {
+  if (yoshiAudioAvailable === null) {
+    yoshiAudioAvailable = fetch(YOSHI_AUDIO_URL, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+  }
+  if (await yoshiAudioAvailable) {
+    try {
+      yoshiAudio = yoshiAudio || new Audio(YOSHI_AUDIO_URL);
+      yoshiAudio.currentTime = 0;
+      await yoshiAudio.play();
+    } catch {
+      // The browser wants a tap first; the speaker button will do it.
+    }
+    return;
+  }
+  if (!tapped || !('speechSynthesis' in window)) return;
+  const line = new SpeechSynthesisUtterance("It's not Happy Hour, brah!");
+  line.rate = 0.95;
+  line.pitch = 0.8;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(line);
 }
 
 /// Yoshi: a cartoon of Ohana's founder Kyle "Yosh" Yoshimura (drawn from

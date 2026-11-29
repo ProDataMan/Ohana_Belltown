@@ -31,6 +31,25 @@ struct QRInsights: Content {
     var seating: QRInsightsSeating? = nil
     /// The "Try our ___" scan popup, per featured item.
     var scanFeatures: [QRInsightsFeature] = []
+    /// Yoshi's "It's not Happy Hour, brah!" popup. Nil when he wasn't shown
+    /// in this range.
+    var yoshi: QRInsightsYoshi? = nil
+}
+
+/// Whether guests who scan the Happy Hour card too early and meet Yoshi
+/// still stay and order, and whether they come back during Happy Hour.
+struct QRInsightsYoshi: Content {
+    /// QR visits Yoshi popped up on.
+    var shown: Int
+    /// …of which kept browsing past the first page.
+    var keptBrowsing: Int
+    /// Average visit length after meeting him, in seconds.
+    var averageSeconds: Double?
+    /// …of which matched a POS ticket (needs imported POS orders).
+    var visitsWithTicket: Int
+    /// Phones that met Yoshi and later scanned again during Happy Hour.
+    var phones: Int
+    var phonesBackDuringHappyHour: Int
 }
 
 /// How the scan popup did for one featured item. The "ordered" counts need
@@ -475,7 +494,37 @@ enum QRInsightsBuilder {
             pos: orders.isEmpty ? nil : posComparison(visits: visits, orders: orders, ordersByVisit: ordersByVisit, menu: menu)
         )
         result.scanFeatures = scanFeatures
+        result.yoshi = yoshiStats(visits: visits, starts: starts, ordersByVisit: ordersByVisit)
         return result
+    }
+
+    static let yoshiFeatureName = "Yoshi: it's not Happy Hour"
+
+    static func yoshiStats(visits: [QRVisitSummary], starts: [String: Date], ordersByVisit: [String: [PosOrder]]) -> QRInsightsYoshi? {
+        let met = visits.filter { $0.featureShown.contains(yoshiFeatureName) }
+        guard !met.isEmpty else { return nil }
+        // First time each phone met him, then whether that phone had a later
+        // QR visit that started during Happy Hour.
+        var firstMet: [String: Date] = [:]
+        for visit in met {
+            guard let start = starts[visit.visitId] else { continue }
+            if firstMet[visit.deviceId].map({ start < $0 }) ?? true { firstMet[visit.deviceId] = start }
+        }
+        let cameBack = firstMet.filter { device, metAt in
+            visits.contains { visit in
+                guard visit.deviceId == device, let start = starts[visit.visitId], start > metAt else { return false }
+                return HappyHourSchedule.isActive(at: start)
+            }
+        }
+        let durations = met.map(\.durationSeconds).filter { $0 > 0 }
+        return QRInsightsYoshi(
+            shown: met.count,
+            keptBrowsing: met.filter { $0.pageViews > 1 || !$0.detailViews.isEmpty }.count,
+            averageSeconds: durations.isEmpty ? nil : durations.reduce(0, +) / Double(durations.count),
+            visitsWithTicket: met.filter { !(ordersByVisit[$0.visitId] ?? []).isEmpty }.count,
+            phones: firstMet.count,
+            phonesBackDuringHappyHour: cameBack.count
+        )
     }
 
     private static func posComparison(
