@@ -1,3 +1,19 @@
+// Yoshi, our cartoon mascot (yoshi.js), loaded only on pages that show him.
+window.ohanaLoadYoshi = window.ohanaLoadYoshi || (() => {
+  let loading = null;
+  return () => {
+    if (window.ohanaYoshi) return Promise.resolve(window.ohanaYoshi);
+    loading = loading || new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = '/yoshi.js';
+      script.onload = () => resolve(window.ohanaYoshi || null);
+      script.onerror = () => resolve(null);
+      document.head.appendChild(script);
+    });
+    return loading;
+  };
+})();
+
 // favicon.ico at the site root already covers most browsers with zero markup
 // (the default path they request automatically) — these explicit tags add a
 // crisper PNG for browsers that prefer one, plus the iOS home-screen icon.
@@ -159,6 +175,7 @@ function insertStaffNavDropdown() {
       <a href="/hours-admin.html">Hours</a>
       <a href="/daily-specials-admin.html">Daily Specials</a>
       <a href="/instagram-admin.html">Instagram Posts</a>
+      <a href="/yoshi-print.html">Yoshi Print Kit</a>
       <a href="/staff-rewards-admin.html">Staff Rewards</a>
       <a href="/competitor-pricing-admin.html">Competitor Pricing</a>
       <a href="/swag-admin.html">Swag</a>
@@ -1006,7 +1023,7 @@ function startStaffCompetitorPhotoAlerts() {
     }
     if (visit.reviewAsked) return;
     const wait = Math.max(0, visit.firstAt + REVIEW_AFTER_MS - Date.now());
-    setTimeout(() => {
+    setTimeout(async () => {
       if (document.visibilityState === 'hidden' || document.querySelector('.scan-feature-overlay, .yoshi-overlay, #item-modal-overlay:not([hidden])')) {
         // Try again shortly rather than cover a popup or a dish.
         setTimeout(scheduleReviewPrompt, 60 * 1000);
@@ -1018,11 +1035,13 @@ function startStaffCompetitorPhotoAlerts() {
       try {
         localStorage.setItem('ohana_review_asked_at', String(Date.now()));
       } catch {}
+      const yoshi = await window.ohanaLoadYoshi();
       const toast = document.createElement('div');
-      toast.className = 'review-prompt';
+      toast.className = `review-prompt${yoshi ? ' review-prompt-yoshi' : ''}`;
       toast.setAttribute('role', 'status');
       toast.innerHTML = `
-        <p><strong>Enjoying your meal?</strong> A quick Google review helps our little ohana a lot. Mahalo!</p>
+        ${yoshi ? yoshi.svg('yoshi-mini yoshi-cheer', '') : ''}
+        <p><strong>Enjoying your meal, brah?</strong> A quick Google review helps our little ohana a lot. Mahalo!</p>
         <div class="review-prompt-actions">
           <a class="cta-button review-prompt-go" href="${REVIEW_URL}" target="_blank" rel="noopener">Leave a review</a>
           <button type="button" class="cta-button secondary review-prompt-close">Not now</button>
@@ -1131,7 +1150,25 @@ window.ohanaHours = window.ohanaHours || fetch('/api/hours')
     ];
     el.innerHTML = `<div class="today-strip-inner"><p class="today-strip-title ${statusClass}">${esc(now.label)}</p><ul>${facts.join('')}</ul></div>`;
     el.hidden = false;
+    if (!now.open) addClosedYoshi(el.querySelector('.today-strip-inner'));
   });
+
+  // When we're closed, Yoshi says so on the home page: "pau for tonight"
+  // after closing, "not open yet" before opening, "pau today" on a day
+  // we're closed, with when we open next.
+  async function addClosedYoshi(container) {
+    const yoshi = await window.ohanaLoadYoshi();
+    if (!yoshi || !container) return;
+    const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+    const line = /^Closed today/.test(now.today) ? "We're pau today, brah!"
+      : hour >= 17 || hour < 5 ? "We're pau for tonight, brah!" : 'Not open yet, brah!';
+    // "Closed · opens 4:30pm" / "Closed · opens 1pm tomorrow" → "We open at 4:30pm."
+    const opens = now.label.replace(/^Closed\s*·\s*/, '').replace(/^opens\s+/, 'open at ');
+    const note = document.createElement('div');
+    note.className = 'closed-yoshi';
+    note.innerHTML = `${yoshi.svg('yoshi-mini', '')}<p><strong>${esc(line)}</strong> ${opens ? `We ${esc(opens)}. ` : ''}<a href="/menu">Peek at the menu</a> or <a href="/specials">this week's deals</a> till then.</p>`;
+    container.prepend(note);
+  }
 
   // The full week (Contact, FAQ).
   document.querySelectorAll('[data-hours="week"]').forEach((el) => {

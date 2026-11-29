@@ -249,17 +249,9 @@ func routes(_ app: Application) throws {
     // also carries a `table` id, which rides along on the redirect so the
     // menu page can show a per-item Order button tied to that table.
     app.get("scan") { req in
-        // Every QR card lands on the menu that's actually on: Happy Hour
-        // while it's running (by the opening hours, so not at 3pm on a day
-        // we open at 4:30), the regular menu otherwise — the table side and
-        // the "flip the card over" Happy Hour side alike. Each page then
-        // links boldly to the menu of the card the guest scanned (`card=hh`
-        // marks the Happy Hour side; see renderScanCardNotice in
-        // menu-section.js). Before this, 21 of the first 22 Happy Hour-side
-        // scans came outside Happy Hour and landed on prices that didn't apply.
         let isHappyHourCard = req.query[String.self, at: "hh"] == "1"
         let happyHourNow = BusinessHoursCalculator.build(data: BusinessHoursStore.shared.get()).now.happyHourNow
-        var target = happyHourNow ? "/happy-hour" : "/menu"
+        var target = scanLanding(isHappyHourCard: isHappyHourCard, happyHourNow: happyHourNow)
 
         // Recorded here, not on whatever page it redirects to — this fires
         // on every real QR scan regardless of what the guest does next
@@ -1138,7 +1130,9 @@ func routes(_ app: Application) throws {
     app.post("api", "loyalty", "punch") { req throws -> LoyaltyStatus in
         try requireStaffAccess(req)
         let body = try req.content.decode(PhoneRequest.self)
-        return try LoyaltyStore.shared.addPunch(phone: body.phone)
+        let status = try LoyaltyStore.shared.addPunch(phone: body.phone)
+        LoyaltyEmails.rewardReadyIfJustFilled(status, app: req.application)
+        return status
     }
 
     app.post("api", "loyalty", "redeem") { req throws -> LoyaltyStatus in
@@ -1286,7 +1280,10 @@ func routes(_ app: Application) throws {
         if entry.section == "sushi", let customerId = entry.customerId,
            let customer = try? CustomerUserStore.shared.find(id: customerId),
            let phone = customer.loyaltyPhone {
-            try? LoyaltyStore.shared.addAutomaticSushiPunchIfNeeded(phone: phone)
+            if (try? LoyaltyStore.shared.addAutomaticSushiPunchIfNeeded(phone: phone)) == true,
+               let status = try? LoyaltyStore.shared.lookup(phone: phone) {
+                LoyaltyEmails.rewardReadyIfJustFilled(status, app: req.application)
+            }
         }
         return entry
     }
@@ -1487,6 +1484,7 @@ func routes(_ app: Application) throws {
         ("hours-admin.html", "staff/hours-admin.html", true),
         ("daily-specials-admin.html", "staff/daily-specials-admin.html", true),
         ("instagram-admin.html", "staff/instagram-admin.html", false),
+        ("yoshi-print.html", "staff/yoshi-print.html", false),
         ("staff-rewards-admin.html", "staff/staff-rewards-admin.html", true),
         ("competitor-pricing-admin.html", "staff/competitor-pricing-admin.html", true),
         ("competitor-pricing-upload.html", "staff/competitor-pricing-upload.html", true),
@@ -1888,4 +1886,17 @@ func qrVisitDayRange(_ req: Request) throws -> (Date, Date) {
     }
     let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
     return (start, end)
+}
+
+/// Where a QR scan lands. The Happy Hour side of the card goes to the Happy
+/// Hour menu while Happy Hour is on (by the opening hours, so not at 3pm on
+/// a day we open at 4:30) and to the regular menu otherwise (Yoshi says
+/// "It's not Happy Hour, brah!"; before this, 21 of the first 22 Happy
+/// Hour-side scans came outside Happy Hour and landed on prices that didn't
+/// apply). The table side always goes to the full menu; during Happy Hour,
+/// Yoshi pops up there with "It's Happy Hour, brah! Do you want to see the
+/// Happy Hour menu?" (menu-section.js). Each page also links boldly to the
+/// menu of the card scanned (`card=hh`; see renderScanCardNotice).
+func scanLanding(isHappyHourCard: Bool, happyHourNow: Bool) -> String {
+    isHappyHourCard && happyHourNow ? "/happy-hour" : "/menu"
 }

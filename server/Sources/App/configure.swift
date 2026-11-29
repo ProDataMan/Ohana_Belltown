@@ -10,6 +10,7 @@ func configure(_ app: Application) throws {
     // page as a full response. See LenientRangeMiddleware.
     app.middleware.use(LenientRangeMiddleware())
     app.middleware.use(NoCacheMiddleware())
+    app.middleware.use(NotFoundPageMiddleware(publicDirectory: app.directory.publicDirectory))
     app.middleware.use(AnalyticsMiddleware())
     // File-backed rather than `.memory`, so logins survive a deploy/restart —
     // stored on the same DATA_DIR volume every other store already persists

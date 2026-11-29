@@ -6,6 +6,8 @@ const SPECIAL_DAYS = [
   [2, 'Monday'], [3, 'Tuesday'], [4, 'Wednesday'], [5, 'Thursday'], [6, 'Friday'], [7, 'Saturday'], [1, 'Sunday'],
 ];
 let menuItemNames = [];
+/// First photo of each dish, by name, for the post image.
+let menuPhotos = {};
 
 function escapeHtmlSpecials(value) {
   return String(value ?? '')
@@ -26,7 +28,9 @@ function postLinks(id) {
       <span class="hint">Link to post:</span>
       ${POST_NETWORKS.map(([source, label]) => `<button type="button" class="secondary copy-post-link" data-link="${escapeHtmlSpecials(`${base}?utm_source=${source}&utm_campaign=${encodeURIComponent(id)}`)}">Copy for ${label}</button>`).join('')}
       <a href="${escapeHtmlSpecials(base)}" target="_blank" rel="noopener">Preview</a>
+      <button type="button" class="secondary make-post-image">Make post image</button>
     </div>
+    <div class="post-image-result" hidden></div>
   `;
 }
 
@@ -77,6 +81,10 @@ async function loadSpecials() {
   if (menuResponse.ok) {
     const menu = await menuResponse.json();
     menuItemNames = [...new Set((menu.categories || []).flatMap((c) => (c.items || []).map((i) => i.name)))].sort((a, b) => a.localeCompare(b));
+    menuPhotos = {};
+    (menu.categories || []).forEach((c) => (c.items || []).forEach((i) => {
+      if (!menuPhotos[i.name] && (i.images || []).length) menuPhotos[i.name] = i.images[0];
+    }));
   }
   document.getElementById('special-rows').innerHTML = data.specials.map(specialRow).join('');
 }
@@ -111,6 +119,29 @@ document.getElementById('special-rows').addEventListener('click', async (event) 
       window.prompt('Copy this link:', copy.dataset.link);
     }
     setTimeout(() => { copy.textContent = label; }, 2000);
+    return;
+  }
+  const make = event.target.closest('.make-post-image');
+  if (make) {
+    makePostImage(make.closest('.daily-special-row'));
+    return;
+  }
+  const copyCaption = event.target.closest('.copy-caption');
+  if (copyCaption) {
+    try {
+      await navigator.clipboard.writeText(copyCaption.dataset.caption);
+      copyCaption.textContent = 'Copied!';
+    } catch {
+      window.prompt('Copy this caption:', copyCaption.dataset.caption);
+    }
+    setTimeout(() => { copyCaption.textContent = 'Copy caption'; }, 2000);
+    return;
+  }
+  const share = event.target.closest('.share-post-image');
+  if (share && share.postFile) {
+    try {
+      await navigator.share({ files: [share.postFile] });
+    } catch {}
     return;
   }
   const remove = event.target.closest('.sp-remove');
@@ -153,3 +184,139 @@ document.getElementById('specials-form').addEventListener('submit', async (event
 });
 
 loadSpecials();
+
+/// "Make post image": a square 1080×1080 picture of the deal for Instagram
+/// or Facebook, drawn in the browser from what's in the row right now: a
+/// photo of one of its dishes, the name, the deal, the fine print, and
+/// Yoshi throwing a shaka. Comes with a caption to paste.
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function wrapLines(ctx, text, maxWidth) {
+  const lines = [];
+  let line = '';
+  String(text).split(/\s+/).forEach((word) => {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  });
+  if (line) lines.push(line);
+  return lines;
+}
+
+async function makePostImage(row) {
+  const result = row.querySelector('.post-image-result');
+  result.hidden = false;
+  result.textContent = 'Drawing…';
+  const title = row.querySelector('.sp-title').value.trim();
+  const deal = row.querySelector('.sp-deal').value.trim();
+  const details = row.querySelector('.sp-details').value.trim();
+  const weekdayValue = row.querySelector('.sp-weekday').value;
+  const date = weekdayValue === 'date' ? row.querySelector('.sp-date').value : '';
+  const dayName = (SPECIAL_DAYS.find(([n]) => String(n) === weekdayValue) || [])[1];
+  const when = date
+    ? new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
+    : dayName ? `Every ${dayName}` : '';
+  const picked = Array.from(row.querySelectorAll('.sp-items input:checked')).map((cb) => cb.value);
+  const photoSrc = picked.map((name) => menuPhotos[name]).find(Boolean);
+
+  const size = 1080;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  await Promise.all([document.fonts.load('80px Bungee'), document.fonts.load('800 40px "Nunito Sans"')]).catch(() => {});
+
+  const background = ctx.createLinearGradient(0, 0, size, size);
+  background.addColorStop(0, '#7bdff2');
+  background.addColorStop(0.6, '#fff4e0');
+  background.addColorStop(1, '#ffd1e6');
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, size, size);
+
+  const photoHeight = 500;
+  const photo = photoSrc ? await loadImage(`${photoSrc}${photoSrc.startsWith('/uploads/') ? '?w=1280' : ''}`) : null;
+  if (photo) {
+    const scale = Math.max(size / photo.width, photoHeight / photo.height);
+    const w = photo.width * scale;
+    const h = photo.height * scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, size, photoHeight);
+    ctx.clip();
+    ctx.drawImage(photo, (size - w) / 2, (photoHeight - h) / 2, w, h);
+    ctx.restore();
+  }
+
+  const svg = window.ohanaYoshi.svg('', '').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" ');
+  const yoshi = await loadImage(URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })));
+  if (yoshi) ctx.drawImage(yoshi, size - 410, size - 440, 400, 440);
+
+  let y = photo ? photoHeight + 70 : 220;
+  const left = 60;
+  const textWidth = size - 470;
+  if (when) {
+    ctx.fillStyle = '#5b2a9e';
+    ctx.font = '40px Bungee';
+    ctx.fillText(when.toUpperCase(), left, y);
+    y += photo ? 82 : 110;
+  }
+  ctx.fillStyle = '#14101c';
+  ctx.font = `${photo ? 70 : 90}px Bungee`;
+  wrapLines(ctx, title || 'Our deal', textWidth).slice(0, 2).forEach((line) => {
+    ctx.fillText(line, left, y);
+    y += photo ? 78 : 98;
+  });
+  ctx.fillStyle = '#dc0066';
+  ctx.font = `800 ${photo ? 56 : 70}px "Nunito Sans", sans-serif`;
+  wrapLines(ctx, deal, textWidth).slice(0, 2).forEach((line) => {
+    ctx.fillText(line, left, y);
+    y += photo ? 64 : 80;
+  });
+  if (details) {
+    ctx.fillStyle = '#4a3f56';
+    ctx.font = `700 ${photo ? 30 : 38}px "Nunito Sans", sans-serif`;
+    wrapLines(ctx, details, textWidth).slice(0, 3).forEach((line) => {
+      ctx.fillText(line, left, y + 10);
+      y += photo ? 38 : 48;
+    });
+  }
+  ctx.fillStyle = '#14101c';
+  ctx.font = '800 30px "Nunito Sans", sans-serif';
+  ctx.fillText('Ohana Belltown · 2207 1st Ave', left, size - 86);
+  ctx.fillStyle = '#dc0066';
+  ctx.fillText('ohanasushigrill.com', left, size - 44);
+
+  const caption = `${title}: ${deal}!${details ? ` ${details}` : ''} ${when ? `${when} ` : ''}at Ohana Belltown, 2207 1st Ave in Belltown. Shoots, see you there 🤙 #ohanabelltown #belltown #seattlefood`;
+  canvas.toBlob((blob) => {
+    if (!blob) {
+      result.textContent = "Couldn't make the image.";
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const fileName = `${(title || 'ohana-deal').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`;
+    const file = new File([blob], fileName, { type: 'image/png' });
+    const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+    result.innerHTML = `
+      <img class="post-image-preview" src="${url}" alt="Post image for ${escapeHtmlSpecials(title)}" />
+      <div class="post-links">
+        ${canShare ? '<button type="button" class="secondary share-post-image">Share / save image</button>' : ''}
+        <a class="cta-button secondary" href="${url}" download="${escapeHtmlSpecials(fileName)}">Download image</a>
+        <button type="button" class="secondary copy-caption" data-caption="${escapeHtmlSpecials(caption)}">Copy caption</button>
+      </div>
+      <p class="hint">${photo ? '' : 'No dish photo yet: pick a dish with a photo under "Dishes it covers" to put it at the top. '}Post it, then put the "Copy for Instagram" link in your bio or story.</p>
+    `;
+    const shareButton = result.querySelector('.share-post-image');
+    if (shareButton) shareButton.postFile = file;
+  }, 'image/png');
+}

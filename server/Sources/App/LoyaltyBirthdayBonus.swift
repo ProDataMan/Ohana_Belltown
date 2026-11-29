@@ -12,7 +12,11 @@ enum LoyaltyBirthdayBonus {
             let customers = try CustomerUserStore.shared.upcomingBirthdays(withinDays: 0)
             for customer in customers {
                 guard let phone = customer.loyaltyPhone else { continue }
-                _ = try? LoyaltyStore.shared.awardBirthdayBonusIfNeeded(phone: phone, year: year)
+                // The "Happy birthday, brah!" email goes out with the bonus
+                // punch, so at most once a year too.
+                if (try? LoyaltyStore.shared.awardBirthdayBonusIfNeeded(phone: phone, year: year)) == true, customer.verified {
+                    await LoyaltyEmails.send(LoyaltyEmails.birthday(for: customer), to: customer, client: app.client, logger: app.logger)
+                }
             }
         } catch {
             app.logger.error("Loyalty birthday bonus sweep failed: \(error)")

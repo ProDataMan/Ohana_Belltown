@@ -581,9 +581,9 @@ function filterMenu(query) {
   let noResults = menuContainer.querySelector('.no-results');
   if (!anyVisible) {
     if (!noResults) {
-      noResults = document.createElement('p');
-      noResults.className = 'error no-results';
-      noResults.textContent = 'No items match your search.';
+      noResults = document.createElement('div');
+      noResults.className = 'no-results';
+      noResults.innerHTML = `${window.ohanaYoshi ? window.ohanaYoshi.svg('yoshi-mini yoshi-shrug', '') : ''}<p><strong>No can find, brah.</strong> No items match your search.</p>`;
       menuContainer.appendChild(noResults);
     }
   } else if (noResults) {
@@ -853,6 +853,7 @@ function ensureItemModal() {
       <div class="item-modal-gallery" hidden></div>
       <p class="item-modal-category"></p>
       <span class="sold-out-badge item-modal-sold-out" hidden>Sold Out Today</span>
+      <p class="item-modal-sold-out-yoshi" hidden>${window.ohanaYoshi ? window.ohanaYoshi.svg('yoshi-mini yoshi-shrug', '') : ''}<span>Ho, sold out today, brah. Ask your server what else is good tonight.</span></p>
       <h3 class="item-modal-name"></h3>
       <div class="item-modal-price price"></div>
       <p class="item-modal-desc"></p>
@@ -949,6 +950,7 @@ async function openItemModal(index) {
 
   modal.querySelector('.item-modal-category').textContent = categoryName;
   modal.querySelector('.item-modal-sold-out').hidden = item.available !== false;
+  modal.querySelector('.item-modal-sold-out-yoshi').hidden = item.available !== false;
   modal.querySelector('.item-modal-name').textContent = item.name;
   modal.querySelector('.item-modal-desc').textContent = item.description || '';
   const shareBtn = modal.querySelector('.item-modal-share');
@@ -1516,158 +1518,118 @@ function pageForDeal(deal) {
 }
 
 /// `?yoshi=preview` shows Yoshi whatever the time, for staff to see him.
+/// `?yoshi=preview` (not Happy Hour) or `?yoshi=hh` (Happy Hour) shows that
+/// Yoshi popup without a QR scan, for staff to try him out.
 function yoshiPreviewRequested() {
-  return new URLSearchParams(window.location.search).get('yoshi') === 'preview';
+  return new URLSearchParams(window.location.search).get('yoshi');
 }
 
-/// Yoshi, our cartoon mascot: when a guest scans the Happy Hour card
-/// outside Happy Hour, he pops up first to say "It's not Happy Hour, brah!"
-/// and when it is, then hands over to the usual popup. Once per QR visit.
-/// Resolves when the guest closes him.
-async function showYoshiNotHappyHour(visit) {
-  const preview = yoshiPreviewRequested();
-  if (!preview) {
-    if (!visit || visit.source !== 'happy-hour-card') return;
-    const key = `ohana_yoshi_shown:${visit.id}`;
-    try {
-      if (sessionStorage.getItem(key)) return;
-      sessionStorage.setItem(key, '1');
-    } catch {
-      return;
-    }
+/// Once per QR visit for each of Yoshi's popups. False when storage is
+/// blocked, so he never shows on every page.
+function firstTimeThisVisit(key) {
+  try {
+    if (sessionStorage.getItem(key)) return false;
+    sessionStorage.setItem(key, '1');
+    return true;
+  } catch {
+    return false;
   }
-  const hh = await happyHourStatus();
-  if (hh.on && !preview) return;
-  const when = hh.when ? escapeHtml(hh.when) : 'Monday&ndash;Friday, 3&ndash;6pm';
+}
 
+/// Yoshi's popup card: his line in a speech bubble (with a speaker button
+/// to hear it), a note under him, and one or two buttons. Resolves with the
+/// button the guest picked ('primary', 'secondary', or null for closing it).
+async function showYoshiCard({ line, audioUrl, pose, note, primary, secondary, feature }) {
+  const yoshi = window.ohanaYoshi || (window.ohanaLoadYoshi ? await window.ohanaLoadYoshi() : null);
+  if (!yoshi) return null;
   const overlay = document.createElement('div');
   overlay.className = 'yoshi-overlay';
   overlay.innerHTML = `
     <div class="yoshi-card" role="dialog" aria-modal="true" aria-labelledby="yoshi-says">
       <button type="button" class="yoshi-sound" aria-label="Hear Yosh say it">&#128266;</button>
       <div class="yoshi-stage">
-        <p class="yoshi-bubble" id="yoshi-says">It's not Happy Hour, brah!</p>
-        ${YOSHI_SVG}
+        <p class="yoshi-bubble" id="yoshi-says">${escapeHtml(line)}</p>
+        ${yoshi.svg(pose)}
       </div>
-      <p class="yoshi-when">Happy Hour is <strong>${when}</strong>. Come back then for the Happy Hour prices. Until then, here's our regular menu.</p>
-      <button type="button" class="cta-button yoshi-ok">Shoots, show me the menu</button>
+      <p class="yoshi-when">${note}</p>
+      <button type="button" class="cta-button yoshi-ok" data-choice="primary">${escapeHtml(primary)}</button>
+      ${secondary ? `<button type="button" class="cta-button secondary yoshi-ok yoshi-second" data-choice="secondary">${escapeHtml(secondary)}</button>` : ''}
     </div>
   `;
   document.body.appendChild(overlay);
-  trackVisit('feature-shown', { itemName: "Yoshi: it's not Happy Hour" });
-  const button = overlay.querySelector('.yoshi-ok');
-  button.focus({ preventScroll: true });
-  const sound = overlay.querySelector('.yoshi-sound');
-  sound.addEventListener('click', () => playYoshiLine(true));
+  trackVisit('feature-shown', { itemName: feature });
+  overlay.querySelector('.yoshi-ok').focus({ preventScroll: true });
+  overlay.querySelector('.yoshi-sound').addEventListener('click', () => yoshi.say(line, audioUrl, true));
   // Phones usually block sound until the guest taps something, so this
   // only plays on its own where the browser allows it; the speaker button
   // always works.
-  playYoshiLine(false);
+  yoshi.say(line, audioUrl, false);
 
-  await new Promise((resolve) => {
-    const close = () => {
+  return new Promise((resolve) => {
+    const close = (choice) => {
       overlay.classList.add('yoshi-leaving');
       document.removeEventListener('keydown', onKey);
       setTimeout(() => {
         overlay.remove();
-        resolve();
+        resolve(choice);
       }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250);
     };
     const onKey = (event) => {
-      if (event.key === 'Escape') close();
+      if (event.key === 'Escape') close(null);
     };
     document.addEventListener('keydown', onKey);
-    button.addEventListener('click', close);
+    overlay.querySelectorAll('.yoshi-ok').forEach((button) => {
+      button.addEventListener('click', () => close(button.dataset.choice));
+    });
     overlay.addEventListener('click', (event) => {
-      if (event.target === overlay) close();
+      if (event.target === overlay) close(null);
     });
   });
 }
 
-/// Yosh's own recording of the line, if it's been added to the site
-/// (Public/audio/yoshi-not-happy-hour.m4a). Until then the speaker button
-/// reads the line aloud with the phone's built-in voice.
-const YOSHI_AUDIO_URL = '/audio/yoshi-not-happy-hour.m4a';
-let yoshiAudio = null;
-let yoshiAudioAvailable = null;
-
-async function playYoshiLine(tapped) {
-  if (yoshiAudioAvailable === null) {
-    yoshiAudioAvailable = fetch(YOSHI_AUDIO_URL, { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
-  }
-  if (await yoshiAudioAvailable) {
-    try {
-      yoshiAudio = yoshiAudio || new Audio(YOSHI_AUDIO_URL);
-      yoshiAudio.currentTime = 0;
-      await yoshiAudio.play();
-    } catch {
-      // The browser wants a tap first; the speaker button will do it.
-    }
-    return;
-  }
-  if (!tapped || !('speechSynthesis' in window)) return;
-  const line = new SpeechSynthesisUtterance("It's not Happy Hour, brah!");
-  line.rate = 0.95;
-  line.pitch = 0.8;
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(line);
+/// When a guest scans the Happy Hour card outside Happy Hour, Yoshi pops up
+/// first to say "It's not Happy Hour, brah!" and when it is, then hands over
+/// to the usual popup. Once per QR visit.
+async function showYoshiNotHappyHour(visit, hh) {
+  const preview = yoshiPreviewRequested() === 'preview';
+  if (!preview && (hh.on || !visit || visit.source !== 'happy-hour-card' || !firstTimeThisVisit(`ohana_yoshi_shown:${visit.id}`))) return;
+  const when = hh.when ? escapeHtml(hh.when) : 'Monday&ndash;Friday, 3&ndash;6pm';
+  await showYoshiCard({
+    line: "It's not Happy Hour, brah!",
+    audioUrl: '/audio/yoshi-not-happy-hour.m4a',
+    pose: '',
+    note: `Happy Hour is <strong>${when}</strong>. Come back then for the Happy Hour prices. Until then, here's our regular menu.`,
+    primary: 'Shoots, show me the menu',
+    feature: "Yoshi: it's not Happy Hour",
+  });
 }
 
-/// Yoshi: a cartoon of Ohana's founder Kyle "Yosh" Yoshimura (drawn from
-/// photos of him): purple OHANA cap, clear-framed glasses, gray stubble
-/// beard, big grin, pink hibiscus aloha shirt and a flower lei, throwing a shaka. Drawn here (no image to load) so he appears instantly; the
-/// animation (bounce in, waving shaka, head shake) is in style.css.
-const YOSHI_SVG = `
-  <svg class="yoshi" viewBox="0 0 200 220" role="img" aria-label="Yoshi in his purple OHANA cap and glasses, grinning, shaking his head and throwing a shaka">
-    <g class="yoshi-body">
-      <path d="M40 220 C40 160 70 140 100 140 C130 140 160 160 160 220 Z" fill="#e8467c"/>
-      <ellipse cx="58" cy="196" rx="9" ry="3.5" fill="#2f9e74" transform="rotate(-30 58 196)"/><ellipse cx="66" cy="179.9" rx="4.6" ry="6.6" fill="#ffd166" transform="rotate(0 66 186)"/><ellipse cx="66" cy="179.9" rx="4.6" ry="6.6" fill="#ffd166" transform="rotate(72 66 186)"/><ellipse cx="66" cy="179.9" rx="4.6" ry="6.6" fill="#ffd166" transform="rotate(144 66 186)"/><ellipse cx="66" cy="179.9" rx="4.6" ry="6.6" fill="#ffd166" transform="rotate(216 66 186)"/><ellipse cx="66" cy="179.9" rx="4.6" ry="6.6" fill="#ffd166" transform="rotate(288 66 186)"/><circle cx="66" cy="186" r="2.4" fill="#ffd166"/><ellipse cx="140" cy="206" rx="9" ry="3.5" fill="#2f9e74" transform="rotate(25 140 206)"/><ellipse cx="132" cy="191.4" rx="5.0" ry="7.2" fill="#fff3c4" transform="rotate(0 132 198)"/><ellipse cx="132" cy="191.4" rx="5.0" ry="7.2" fill="#fff3c4" transform="rotate(72 132 198)"/><ellipse cx="132" cy="191.4" rx="5.0" ry="7.2" fill="#fff3c4" transform="rotate(144 132 198)"/><ellipse cx="132" cy="191.4" rx="5.0" ry="7.2" fill="#fff3c4" transform="rotate(216 132 198)"/><ellipse cx="132" cy="191.4" rx="5.0" ry="7.2" fill="#fff3c4" transform="rotate(288 132 198)"/><circle cx="132" cy="198" r="2.6" fill="#ffd166"/><ellipse cx="96" cy="207.6" rx="3.4" ry="4.8" fill="#ffd166" transform="rotate(0 96 212)"/><ellipse cx="96" cy="207.6" rx="3.4" ry="4.8" fill="#ffd166" transform="rotate(72 96 212)"/><ellipse cx="96" cy="207.6" rx="3.4" ry="4.8" fill="#ffd166" transform="rotate(144 96 212)"/><ellipse cx="96" cy="207.6" rx="3.4" ry="4.8" fill="#ffd166" transform="rotate(216 96 212)"/><ellipse cx="96" cy="207.6" rx="3.4" ry="4.8" fill="#ffd166" transform="rotate(288 96 212)"/><circle cx="96" cy="212" r="1.8" fill="#ffd166"/><ellipse cx="118" cy="182" rx="9" ry="3.5" fill="#2f9e74" transform="rotate(-10 118 182)"/><ellipse cx="52" cy="210.2" rx="2.9" ry="4.2" fill="#fff3c4" transform="rotate(0 52 214)"/><ellipse cx="52" cy="210.2" rx="2.9" ry="4.2" fill="#fff3c4" transform="rotate(72 52 214)"/><ellipse cx="52" cy="210.2" rx="2.9" ry="4.2" fill="#fff3c4" transform="rotate(144 52 214)"/><ellipse cx="52" cy="210.2" rx="2.9" ry="4.2" fill="#fff3c4" transform="rotate(216 52 214)"/><ellipse cx="52" cy="210.2" rx="2.9" ry="4.2" fill="#fff3c4" transform="rotate(288 52 214)"/><circle cx="52" cy="214" r="1.5" fill="#ffd166"/><ellipse cx="148" cy="172.2" rx="2.9" ry="4.2" fill="#ffd166" transform="rotate(0 148 176)"/><ellipse cx="148" cy="172.2" rx="2.9" ry="4.2" fill="#ffd166" transform="rotate(72 148 176)"/><ellipse cx="148" cy="172.2" rx="2.9" ry="4.2" fill="#ffd166" transform="rotate(144 148 176)"/><ellipse cx="148" cy="172.2" rx="2.9" ry="4.2" fill="#ffd166" transform="rotate(216 148 176)"/><ellipse cx="148" cy="172.2" rx="2.9" ry="4.2" fill="#ffd166" transform="rotate(288 148 176)"/><circle cx="148" cy="176" r="1.5" fill="#ffd166"/>
-      <path d="M100 160 V220" stroke="#c2185b" stroke-width="2"/>
-      <circle cx="104" cy="186" r="2.2" fill="#fff"/><circle cx="104" cy="204" r="2.2" fill="#fff"/>
-      <path d="M85 140 L100 165 L115 140 Z" fill="#f6f6f4"/>
-      <path d="M84 140 L100 162 L88 170 L78 146 Z M116 140 L100 162 L112 170 L122 146 Z" fill="#c2185b"/>
-      <g class="yoshi-lei"><g><ellipse cx="68" cy="144.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(0 68 148)"/><ellipse cx="68" cy="144.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(72 68 148)"/><ellipse cx="68" cy="144.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(144 68 148)"/><ellipse cx="68" cy="144.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(216 68 148)"/><ellipse cx="68" cy="144.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(288 68 148)"/><circle cx="68" cy="148" r="1.5" fill="#ffd166"/></g><g><ellipse cx="76" cy="153.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(0 76 157)"/><ellipse cx="76" cy="153.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(72 76 157)"/><ellipse cx="76" cy="153.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(144 76 157)"/><ellipse cx="76" cy="153.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(216 76 157)"/><ellipse cx="76" cy="153.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(288 76 157)"/><circle cx="76" cy="157" r="1.5" fill="#ffd166"/></g><g><ellipse cx="86" cy="160.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(0 86 164)"/><ellipse cx="86" cy="160.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(72 86 164)"/><ellipse cx="86" cy="160.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(144 86 164)"/><ellipse cx="86" cy="160.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(216 86 164)"/><ellipse cx="86" cy="160.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(288 86 164)"/><circle cx="86" cy="164" r="1.5" fill="#ffd166"/></g><g><ellipse cx="97" cy="164.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(0 97 168)"/><ellipse cx="97" cy="164.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(72 97 168)"/><ellipse cx="97" cy="164.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(144 97 168)"/><ellipse cx="97" cy="164.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(216 97 168)"/><ellipse cx="97" cy="164.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(288 97 168)"/><circle cx="97" cy="168" r="1.5" fill="#ffd166"/></g><g><ellipse cx="108" cy="163.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(0 108 167)"/><ellipse cx="108" cy="163.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(72 108 167)"/><ellipse cx="108" cy="163.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(144 108 167)"/><ellipse cx="108" cy="163.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(216 108 167)"/><ellipse cx="108" cy="163.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(288 108 167)"/><circle cx="108" cy="167" r="1.5" fill="#ffd166"/></g><g><ellipse cx="118" cy="158.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(0 118 162)"/><ellipse cx="118" cy="158.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(72 118 162)"/><ellipse cx="118" cy="158.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(144 118 162)"/><ellipse cx="118" cy="158.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(216 118 162)"/><ellipse cx="118" cy="158.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(288 118 162)"/><circle cx="118" cy="162" r="1.5" fill="#ffd166"/></g><g><ellipse cx="127" cy="151.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(0 127 155)"/><ellipse cx="127" cy="151.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(72 127 155)"/><ellipse cx="127" cy="151.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(144 127 155)"/><ellipse cx="127" cy="151.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(216 127 155)"/><ellipse cx="127" cy="151.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(288 127 155)"/><circle cx="127" cy="155" r="1.5" fill="#ffd166"/></g><g><ellipse cx="134" cy="143.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(0 134 147)"/><ellipse cx="134" cy="143.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(72 134 147)"/><ellipse cx="134" cy="143.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(144 134 147)"/><ellipse cx="134" cy="143.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(216 134 147)"/><ellipse cx="134" cy="143.2" rx="2.9" ry="4.2" fill="#fff" transform="rotate(288 134 147)"/><circle cx="134" cy="147" r="1.5" fill="#ffd166"/></g></g>
-    </g>
-    <g class="yoshi-arm">
-      <path d="M150 168 C168 150 172 130 168 112" stroke="#e8467c" stroke-width="18" stroke-linecap="round" fill="none"/>
-      <path d="M160 152 l6 -4 M166 136 l6 -2" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>
-      <g class="yoshi-shaka">
-        <ellipse cx="168" cy="100" rx="13" ry="12" fill="#dba67c"/>
-        <rect x="174" y="72" width="9" height="26" rx="4.5" fill="#dba67c" transform="rotate(28 178 92)"/>
-        <rect x="138" y="94" width="24" height="10" rx="5" fill="#dba67c" transform="rotate(-28 160 100)"/>
-        <path d="M160 96 H174 M160 102 H174" stroke="#b9845b" stroke-width="2" stroke-linecap="round"/>
-      </g>
-    </g>
-    <g class="yoshi-head">
-      <ellipse cx="100" cy="92" rx="54" ry="52" fill="#dba67c"/>
-      <ellipse cx="46" cy="96" rx="7" ry="10" fill="#c99168"/>
-      <ellipse cx="154" cy="96" rx="7" ry="10" fill="#c99168"/>
-      <path d="M48 100 C50 132 72 146 100 146 C128 146 150 132 152 100 C146 118 132 126 122 122 C110 130 90 130 78 122 C68 126 54 118 48 100 Z" fill="#a39e97" fill-opacity="0.55"/>
-      <ellipse cx="68" cy="110" rx="7" ry="4" fill="#e88a7a" fill-opacity="0.45"/>
-      <ellipse cx="132" cy="110" rx="7" ry="4" fill="#e88a7a" fill-opacity="0.45"/>
-      <path d="M97 98 Q100 108 104 106" stroke="#b9845b" stroke-width="3" stroke-linecap="round" fill="none"/>
-      <path d="M78 114 Q100 104 122 114 Q112 111 100 112 Q88 111 78 114 Z" fill="#8f8c87"/>
-      <path class="yoshi-mouth" d="M76 116 Q100 146 124 116 Q100 122 76 116 Z" fill="#7a2e22"/>
-      <path d="M79 117 Q100 122 121 117 L119 124 Q100 128 81 124 Z" fill="#ffffff"/>
-      <ellipse cx="100" cy="133" rx="8" ry="3.5" fill="#e0707a"/>
-      <path d="M70 78 Q80 73 90 77 M110 77 Q120 73 130 78" stroke="#6b6660" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-      <path d="M74 92 Q81 85 88 92 M112 92 Q119 85 126 92" stroke="#2b1d16" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-      <rect x="64" y="80" width="32" height="24" rx="7" fill="#ffffff" fill-opacity="0.28" stroke="#c4c8cc" stroke-width="3.5"/>
-      <rect x="104" y="80" width="32" height="24" rx="7" fill="#ffffff" fill-opacity="0.28" stroke="#c4c8cc" stroke-width="3.5"/>
-      <path d="M69 85 L75 85 M109 85 L115 85" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M96 88 Q100 85 104 88 M64 86 L48 84 M136 86 L152 84" stroke="#c4c8cc" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-      <g class="yoshi-hat">
-        <path d="M46 72 C46 18 154 18 154 72 Z" fill="#7a3fc6"/>
-        <path d="M62 50 C68 38 80 32 92 30" stroke="#9a66dc" stroke-width="5" stroke-linecap="round" fill="none"/>
-        <path d="M100 26 V72 M70 32 Q80 50 76 72 M130 32 Q120 50 124 72" stroke="#6431a8" stroke-width="2" fill="none"/>
-        <circle cx="100" cy="24" r="4.5" fill="#6431a8"/>
-        <text x="100" y="63" text-anchor="middle" font-family="'Nunito Sans', 'Arial Rounded MT Bold', Arial, sans-serif" font-size="20" font-weight="800" fill="#fff" letter-spacing="1">OHANA</text>
-        <path d="M40 72 Q100 62 160 72 Q162 82 100 82 Q38 82 40 72 Z" fill="#6431a8"/>
-        <path d="M46 74 Q100 66 154 74" stroke="#53288d" stroke-width="2" fill="none"/>
-      </g>
-    </g>
-  </svg>
-`;
+/// During Happy Hour, Yoshi cheers "It's Happy Hour, brah!" for any QR
+/// visit, once. Off the Happy Hour menu (the table side of the card lands
+/// on the full menu) he asks whether they'd like the Happy Hour menu; on it
+/// (the Happy Hour side) he just cheers. Returns true when he's sending the
+/// guest to the Happy Hour menu, so nothing else pops up on the way out.
+async function showYoshiHappyHour(visit, hh) {
+  const preview = yoshiPreviewRequested() === 'hh';
+  if (!preview && (!hh.on || !visit || !firstTimeThisVisit(`ohana_yoshi_hh:${visit.id}`))) return false;
+  const until = hh.label ? escapeHtml(hh.label.replace(/^Happy Hour /, '')) : 'until 6pm';
+  const onHappyHour = window.MENU_SECTION === 'happy_hour';
+  const choice = await showYoshiCard({
+    line: "It's Happy Hour, brah!",
+    audioUrl: '/audio/yoshi-happy-hour.m4a',
+    pose: 'yoshi-cheer',
+    note: onHappyHour
+      ? `Happy Hour prices are on <strong>${until}</strong>, and you're on the Happy Hour menu. Enjoy!`
+      : `Happy Hour prices are on <strong>${until}</strong>. Do you want to see the Happy Hour menu?`,
+    primary: onHappyHour ? "Shoots, let's eat" : 'Yeah, show me Happy Hour',
+    secondary: onHappyHour ? null : 'No thanks, the full menu',
+    feature: "Yoshi: it's Happy Hour",
+  });
+  if (onHappyHour || choice !== 'primary') return false;
+  trackVisit('feature-tap', { itemName: "Yoshi: it's Happy Hour" });
+  window.location.href = '/happy-hour';
+  return true;
+}
 
 /// "Try our ___" popup for guests who arrived by QR code: once per QR visit
 /// per menu page, it features one of this page's items that has a scan
@@ -1678,7 +1640,9 @@ const YOSHI_SVG = `
 async function showScanFeaturePopup() {
   const visit = currentQrVisit();
   if (!visit && !yoshiPreviewRequested()) return;
-  await showYoshiNotHappyHour(visit);
+  const hh = await happyHourStatus();
+  await showYoshiNotHappyHour(visit, hh);
+  if (await showYoshiHappyHour(visit, hh)) return;
   if (!visit) return;
   let storageWorks = true;
   const seen = (key) => {
@@ -1703,7 +1667,7 @@ async function showScanFeaturePopup() {
   // The "Try our ___" pitch: once per QR visit per menu page. The Happy Hour
   // pitches mention Happy Hour prices, so not on that page outside it.
   const shownKey = `ohana_scan_feature_shown:${visit.id}:${window.MENU_SECTION}`;
-  const pitchAllowed = !(window.MENU_SECTION === 'happy_hour' && !(await happyHourStatus()).on);
+  const pitchAllowed = !(window.MENU_SECTION === 'happy_hour' && !hh.on);
   const featured = pitchAllowed && !seen(shownKey)
     ? itemsByIndex.map((entry, index) => ({ ...entry, index })).filter(({ item }) => item.scanPitch && item.available !== false)
     : [];
@@ -1730,6 +1694,7 @@ async function showScanFeaturePopup() {
   const dealMarkup = deal
     ? `
       <div class="scan-deal">
+        ${window.ohanaYoshi ? `<div class="scan-deal-yoshi">${window.ohanaYoshi.svg('yoshi-mini yoshi-cheer', '')}<span class="yoshi-mini-bubble">Today's deal, brah!</span></div>` : ''}
         <p class="scan-deal-eyebrow">Today only</p>
         <h2 id="scan-feature-title">${escapeHtml(deal.title)}</h2>
         <p class="scan-deal-price">${escapeHtml(deal.deal)}</p>

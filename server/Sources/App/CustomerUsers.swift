@@ -515,6 +515,18 @@ final class CustomerUserStore: @unchecked Sendable {
         return CustomerUserPublic(users[idx])
     }
 
+    /// The verified, active account linked to a rewards phone, if any (for
+    /// rewards emails; see LoyaltyEmails).
+    func findVerified(loyaltyPhone phone: String) -> CustomerUserPublic? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard (try? loadIfNeeded()) != nil else { return nil }
+        let normalized = LoyaltyStore.normalizePhone(phone)
+        return users
+            .first { $0.active && $0.verified && $0.loyaltyPhone == normalized }
+            .map(CustomerUserPublic.init)
+    }
+
     private static func isValidMonthDay(_ value: String) -> Bool {
         let parts = value.split(separator: "-")
         guard parts.count == 2, let month = Int(parts[0]), let day = Int(parts[1]) else { return false }

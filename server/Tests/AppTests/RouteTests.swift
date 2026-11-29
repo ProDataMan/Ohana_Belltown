@@ -504,23 +504,26 @@ final class RouteTests: XCTestCase {
         }
     }
 
-    // The "flip the table card over" Happy Hour QR — lands on Happy Hour only
-    // while it's on, and still carries the table id through so
-    // ordering/price-unlock behaves the same as the front card.
-    // Both QR cards land on whichever menu is on — Happy Hour while it's
-    // running by the opening hours, the regular menu otherwise — and the
-    // Happy Hour side is marked `card=hh` so each page can link back to it.
-    func testBothQRCardsLandOnTheMenuThatIsOn() throws {
-        let page = BusinessHoursCalculator.build(data: BusinessHoursStore.shared.get()).now.happyHourNow ? "/happy-hour" : "/menu"
+    // The table side of the card always lands on the full menu (during
+    // Happy Hour, Yoshi offers the Happy Hour menu there); the Happy Hour
+    // side lands on Happy Hour while it's on, the regular menu otherwise.
+    // Both carry the table id, and the Happy Hour side is marked `card=hh`.
+    func testQRCardsLandOnTheirMenu() throws {
+        XCTAssertEqual(scanLanding(isHappyHourCard: false, happyHourNow: true), "/menu", "Yoshi asks instead")
+        XCTAssertEqual(scanLanding(isHappyHourCard: false, happyHourNow: false), "/menu")
+        XCTAssertEqual(scanLanding(isHappyHourCard: true, happyHourNow: true), "/happy-hour")
+        XCTAssertEqual(scanLanding(isHappyHourCard: true, happyHourNow: false), "/menu")
+
+        let happyHourPage = BusinessHoursCalculator.build(data: BusinessHoursStore.shared.get()).now.happyHourNow ? "/happy-hour" : "/menu"
         try app.test(.GET, "scan?table=5") { res in
-            XCTAssertEqual(res.headers.first(name: .location), "\(page)?qr=1&table=5")
+            XCTAssertEqual(res.headers.first(name: .location), "/menu?qr=1&table=5")
         }
         try app.test(.GET, "scan?table=5&hh=1") { res in
             XCTAssertEqual(res.status, .seeOther)
-            XCTAssertEqual(res.headers.first(name: .location), "\(page)?qr=1&card=hh&table=5")
+            XCTAssertEqual(res.headers.first(name: .location), "\(happyHourPage)?qr=1&card=hh&table=5")
         }
         try app.test(.GET, "scan?hh=1") { res in
-            XCTAssertEqual(res.headers.first(name: .location), "\(page)?qr=1&card=hh")
+            XCTAssertEqual(res.headers.first(name: .location), "\(happyHourPage)?qr=1&card=hh")
         }
     }
 
@@ -2532,6 +2535,62 @@ final class RouteTests: XCTestCase {
         }
         try app.test(.GET, "event/nope/calendar.ics") { XCTAssertEqual($0.status, .notFound) }
         try app.test(.GET, "event/nope") { XCTAssertEqual($0.headers.first(name: .location), "/entertainment") }
+    }
+
+    func testALinkWithoutAPhotoPreviewsWithYoshi() throws {
+        let booking = try EntertainmentStore.shared.create(EntertainmentBookingRequest(
+            date: "2026-12-04", startTime: "21:00", performerName: "DJ Kai", bio: nil, photos: []
+        ))
+        try app.test(.GET, "event/\(booking.id)") { res in
+            XCTAssertTrue(res.body.string.contains(#"<meta property="og:image" content="https://www.ohanasushigrill.com/images/og-yoshi.png" />"#))
+        }
+    }
+
+    func testDeadLinksGetYoshisLostPageButAPIsAndFilesDont() throws {
+        let browser: HTTPHeaders = ["Accept": "text/html,application/xhtml+xml"]
+        try app.test(.GET, "no-such-page", headers: browser) { res in
+            XCTAssertEqual(res.status, .notFound)
+            XCTAssertTrue(res.body.string.contains("Ho brah, dis page stay lost!"))
+        }
+        try app.test(.GET, "entertainment/someday", headers: browser) { res in
+            XCTAssertEqual(res.status, .notFound)
+            XCTAssertTrue(res.body.string.contains("dis page stay lost"), "a route's own not-found gets the page too")
+        }
+        try app.test(.GET, "api/no-such-thing", headers: browser) { res in
+            XCTAssertEqual(res.status, .notFound)
+            XCTAssertFalse(res.body.string.contains("dis page stay lost"))
+        }
+        try app.test(.GET, "images/no-such.png", headers: browser) { res in
+            XCTAssertEqual(res.status, .notFound)
+            XCTAssertFalse(res.body.string.contains("dis page stay lost"))
+        }
+        try app.test(.GET, "no-such-page") { res in
+            XCTAssertEqual(res.status, .notFound)
+            XCTAssertFalse(res.body.string.contains("dis page stay lost"), "only browsers asking for a page")
+        }
+    }
+
+    func testRewardsEmailsGoToVerifiedMembersWithYoshi() throws {
+        let (registered, token) = try CustomerUserStore.shared.register(email: "leilani@example.com", displayName: "Leilani Kahale", password: "password123")
+        _ = try CustomerUserStore.shared.updateLoyaltyPhone(id: registered.id, phone: "(206) 555-0142")
+        XCTAssertNil(CustomerUserStore.shared.findVerified(loyaltyPhone: "2065550142"), "not until they verify their email")
+        _ = try CustomerUserStore.shared.verify(token: token)
+        let member = try XCTUnwrap(CustomerUserStore.shared.findVerified(loyaltyPhone: "206-555-0142"))
+        XCTAssertEqual(member.email, "leilani@example.com")
+
+        let birthday = LoyaltyEmails.birthday(for: member)
+        XCTAssertEqual(birthday.subject, "Happy birthday from Ohana, Leilani! 🎂")
+        XCTAssertTrue(birthday.text.contains("bonus punch"))
+        XCTAssertTrue(birthday.html.contains("https://www.ohanasushigrill.com/images/yoshi.png"))
+        XCTAssertTrue(birthday.html.contains("Happy birthday, brah!"))
+
+        let reward = LoyaltyEmails.rewardReady(for: member)
+        XCTAssertTrue(reward.subject.hasPrefix("Leilani, your free roll is ready"))
+        XCTAssertTrue(reward.text.contains("/sushi"))
+
+        let tricky = LoyaltyEmails.message(subject: "s", heading: "<b>Hi</b>", paragraphs: ["Tom & Jerry"], button: ("Go", "https://x.test/?a=1&b=2"))
+        XCTAssertTrue(tricky.html.contains("&lt;b&gt;Hi&lt;/b&gt;"))
+        XCTAssertTrue(tricky.html.contains("Tom &amp; Jerry"))
     }
 
     func testGuestPhotoWallNeedsApprovalConsentAndStaff() throws {

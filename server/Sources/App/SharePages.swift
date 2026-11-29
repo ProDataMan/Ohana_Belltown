@@ -25,14 +25,17 @@ enum SharePages {
 
     /// The <head> shared by both pages: title, description, canonical URL
     /// and the Open Graph / Twitter tags previews are built from.
+    /// The preview picture for a link with no photo of its own: Yoshi
+    /// saying "Aloha, brah!" beside the Ohana Belltown name.
+    static let defaultImage = "/images/og-yoshi.png"
+
     static func head(title: String, description: String, image: String?, path: String) -> String {
         let url = absolute(path)
-        let imageTags = image.map {
+        let picture = escape(absolute(image ?? defaultImage))
+        let imageTags = """
+            <meta property="og:image" content="\(picture)" />
+                <meta name="twitter:image" content="\(picture)" />
             """
-            <meta property="og:image" content="\(escape(absolute($0)))" />
-                <meta name="twitter:image" content="\(escape(absolute($0)))" />
-            """
-        } ?? ""
         return """
         <meta charset="UTF-8" />
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />

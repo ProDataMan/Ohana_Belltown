@@ -1,7 +1,15 @@
 import Vapor
 
 protocol EmailSender: Sendable {
-    func send(to: String, subject: String, body: String) async throws
+    /// `html`, when given, is the dressed-up version (with Yoshi at the top);
+    /// `body` is the plain-text version every email carries.
+    func send(to: String, subject: String, body: String, html: String?) async throws
+}
+
+extension EmailSender {
+    func send(to: String, subject: String, body: String) async throws {
+        try await send(to: to, subject: subject, body: body, html: nil)
+    }
 }
 
 /// Placeholder sender used until a real transactional email provider is configured.
@@ -10,7 +18,7 @@ protocol EmailSender: Sendable {
 struct ConsoleEmailSender: EmailSender {
     let logger: Logger
 
-    func send(to: String, subject: String, body: String) async throws {
+    func send(to: String, subject: String, body: String, html: String?) async throws {
         logger.notice("EMAIL (not sent — no provider configured) to=\(to) subject=\"\(subject)\"\n\(body)")
     }
 }
@@ -48,14 +56,15 @@ struct ResendEmailSender: EmailSender {
         let to: [String]
         let subject: String
         let text: String
+        let html: String?
     }
 
     private struct ErrorEnvelope: Decodable {
         let message: String?
     }
 
-    func send(to: String, subject: String, body: String) async throws {
-        let request = SendRequest(from: fromAddress, to: [to], subject: subject, text: body)
+    func send(to: String, subject: String, body: String, html: String?) async throws {
+        let request = SendRequest(from: fromAddress, to: [to], subject: subject, text: body, html: html)
         let response = try await client.post(URI(string: "https://api.resend.com/emails")) { req in
             req.headers.bearerAuthorization = BearerAuthorization(token: apiKey)
             try req.content.encode(request, as: .json)
