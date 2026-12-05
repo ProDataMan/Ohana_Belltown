@@ -15,7 +15,9 @@
         <p>
           Guests who joined the waitlist from their phone, oldest first. "Text" opens your own
           phone's messaging app with their number and a ready-made message — nothing is sent
-          automatically. Entries older than 4 hours drop off automatically.
+          automatically. Entries older than 4 hours drop off automatically. Every logged-in staff
+          phone with alerts on hears it when someone joins, and a reminder every 15 minutes while
+          anyone is still waiting.
         </p>
         <p class="admin-link"><a href="/menu">&larr; Back to menu</a></p>
         <div class="staff-tools-nav">
@@ -45,6 +47,28 @@
           </div>
         </div>
         <div id="waitlist-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="editor-toolbar">
+          <h2>Waitlist History</h2>
+          <div class="toolbar-actions">
+            <label>Show
+              <select id="waitlist-history-days">
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="120">Last 120 days</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <p class="hint">Everyone who joined from their phone, and what happened. <strong>Nobody got to them</strong> means no one texted, seated or removed them before they dropped off the list after 4 hours. Kept for 120 days.</p>
+        <div id="waitlist-history-summary" class="pill-row"></div>
+        <div id="waitlist-history-days-table"></div>
+        <details id="waitlist-history-details">
+          <summary>Every party</summary>
+          <div id="waitlist-history-list"></div>
+        </details>
       </section>
     </main>
 

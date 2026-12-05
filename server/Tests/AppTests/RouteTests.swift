@@ -408,6 +408,31 @@ final class RouteTests: XCTestCase {
         XCTAssertEqual(try WaitlistStore.shared.seated(from: Date().addingTimeInterval(-60), to: Date().addingTimeInterval(60)).count, 1)
     }
 
+    func testWaitlistHistoryKeepsEveryoneWhoJoinedForStaffOnly() throws {
+        let iso = ISO8601DateFormatter()
+        func entry(_ name: String, daysAgo: Double, status: String) -> WaitlistEntry {
+            let at = iso.string(from: Date().addingTimeInterval(-daysAgo * 86_400))
+            return WaitlistEntry(id: name, name: name, phone: "2065550100", partySize: 2, note: nil, status: status, createdAt: at, updatedAt: at)
+        }
+        try JSONEncoder().encode([
+            entry("Missed", daysAgo: 3, status: "waiting"),
+            entry("Seated", daysAgo: 1, status: "seated"),
+            entry("Long ago", daysAgo: 45, status: "removed"),
+        ]).write(to: tempDir.appendingPathComponent("waitlist.json"))
+        WaitlistStore.shared.configure(dataDirectory: tempDir.path)
+
+        XCTAssertTrue(try WaitlistStore.shared.active().isEmpty, "none of them are on the live list")
+        XCTAssertEqual(try WaitlistStore.shared.history(days: 30).map(\.name), ["Seated", "Missed"], "newest first, within the range")
+        XCTAssertEqual(try WaitlistStore.shared.history(days: 120).count, 3)
+
+        try app.test(.GET, "api/waitlist/history?days=30") { XCTAssertEqual($0.status, .unauthorized) }
+        let (staff, _) = try makeAdminAndSecondAccount(username: "hist", password: "password123", role: "employee")
+        try app.test(.GET, "api/waitlist/history?days=90", headers: ["Cookie": staff]) { res in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertEqual(try res.content.decode([WaitlistEntry].self).map(\.name), ["Seated", "Missed", "Long ago"])
+        }
+    }
+
     func testWaitlistDropsEntriesOlderThanRetention() throws {
         let old = WaitlistEntry(
             id: "old", name: "Old Guest", phone: "2065550199", partySize: 2, note: nil, status: "removed",

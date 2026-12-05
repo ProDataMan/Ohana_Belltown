@@ -101,6 +101,20 @@ final class WaitlistStore: @unchecked Sendable {
             .sorted { $0.createdAt < $1.createdAt }
     }
 
+    /// Everyone who joined in the last `days` days, newest first, whatever
+    /// happened to them — for the history on /waitlist-admin.html (entries
+    /// are kept 120 days, see retentionDays).
+    func history(days: Int, now: Date = Date()) throws -> [WaitlistEntry] {
+        lock.lock()
+        defer { lock.unlock() }
+        try loadIfNeeded()
+        let cutoff = now.addingTimeInterval(-Double(days) * 86_400)
+        let formatter = ISO8601DateFormatter()
+        return entries
+            .filter { (formatter.date(from: $0.createdAt) ?? .distantPast) >= cutoff }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
     @discardableResult
     func markNotified(id: String) throws -> WaitlistEntry {
         try updateStatus(id: id, status: "notified")

@@ -4408,3 +4408,36 @@ h3.scan-feature-try {
   border-radius: 12px;
   box-shadow: 0 4px 14px rgba(20, 16, 28, 0.15);
 }
+
+/* Staff waitlist alert (nav.js startStaffWaitlistAlerts): teal so it reads
+   differently from table orders, with a pulse when it speaks. */
+.staff-waitlist-alert {
+  background: linear-gradient(92deg, #0f8b8d, #5b2a9e);
+}
+
+.staff-alert-pulse {
+  animation: staff-alert-pulse 0.6s ease-in-out 3;
+}
+
+@keyframes staff-alert-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-alert-pulse {
+    animation: none;
+  }
+}
+
+/* Waitlist history summary pills. */
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0 1rem;
+}
+
+#waitlist-history-details {
+  margin-top: 1rem;
+}

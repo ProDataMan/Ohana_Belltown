@@ -138,6 +138,7 @@ window.ohanaSession = window.ohanaSession || fetch('/api/session')
       enableSpeechPrimingForStaff();
       startStaffAlertMuteToggle();
       startStaffTableOrderAlerts();
+      startStaffWaitlistAlerts();
       startStaffFeedbackAlerts();
       if (session.staff.role === 'admin') {
         startStaffCompetitorPhotoAlerts();
@@ -487,6 +488,91 @@ function startStaffTableOrderAlerts() {
           : '/table-orders-admin.html';
       } else {
         alertEl.hidden = true;
+      }
+    } catch {
+      // leave the indicator as-is until the next successful poll
+    }
+  }
+
+  poll();
+  setInterval(poll, 20000);
+}
+
+// The walk-in waitlist (/waitlist): a badge while anyone's waiting, a
+// spoken "New party of 4 on the waitlist" the moment someone joins, and a
+// spoken reminder every 15 minutes for as long as anyone is still on the
+// list, so a party can't sit there unnoticed again. Which parties this
+// device has already announced, and when it last reminded, are kept in
+// localStorage, so moving between pages doesn't repeat them.
+const WAITLIST_ANNOUNCED_KEY = 'ohana_waitlist_announced';
+const WAITLIST_REMINDED_KEY = 'ohana_waitlist_reminded_at';
+const WAITLIST_REMIND_EVERY_MS = 15 * 60 * 1000;
+
+function waitlistMinutes(createdAt) {
+  return Math.max(0, Math.round((Date.now() - new Date(createdAt).getTime()) / 60000));
+}
+
+/// What to say for this poll: new parties (each once per device) and, when
+/// anyone is waiting and 15 minutes have passed since the last reminder (or
+/// the last new-party alert), a reminder. Returns the lines and the updated
+/// announced ids / reminder time.
+function waitlistAlertLines(entries, announcedIds, lastRemindedAt, now) {
+  const lines = [];
+  const fresh = entries.filter((e) => !announcedIds.includes(e.id));
+  fresh.forEach((e) => {
+    lines.push(`New party of ${e.partySize} on the waitlist: ${e.name}.`);
+  });
+  let remindedAt = lastRemindedAt;
+  if (fresh.length) {
+    remindedAt = now;
+  } else if (entries.length && now - lastRemindedAt >= WAITLIST_REMIND_EVERY_MS) {
+    const longest = waitlistMinutes(entries[0].createdAt);
+    lines.push(`Reminder: ${entries.length} ${entries.length === 1 ? 'party is' : 'parties are'} still on the waitlist. Longest wait, ${longest} ${longest === 1 ? 'minute' : 'minutes'}.`);
+    remindedAt = now;
+  }
+  return { lines, announcedIds: entries.map((e) => e.id), remindedAt };
+}
+
+function startStaffWaitlistAlerts() {
+  const alertEl = document.createElement('a');
+  alertEl.href = '/waitlist-admin.html';
+  alertEl.className = 'staff-order-alert staff-waitlist-alert';
+  alertEl.hidden = true;
+  getStaffAlertsContainer().appendChild(alertEl);
+
+  const read = (key, fallback) => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  const write = (key, value) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  };
+
+  async function poll() {
+    try {
+      const response = await fetch('/api/waitlist');
+      if (!response.ok) return;
+      const entries = await response.json();
+      if (entries.length) {
+        const parties = entries.length === 1 ? '1 party' : `${entries.length} parties`;
+        alertEl.textContent = `Waitlist: ${parties} waiting (longest ${waitlistMinutes(entries[0].createdAt)} min)`;
+        alertEl.hidden = false;
+      } else {
+        alertEl.hidden = true;
+      }
+      const result = waitlistAlertLines(entries, read(WAITLIST_ANNOUNCED_KEY, []), Number(read(WAITLIST_REMINDED_KEY, 0)), Date.now());
+      write(WAITLIST_ANNOUNCED_KEY, result.announcedIds);
+      write(WAITLIST_REMINDED_KEY, result.remindedAt);
+      if (result.lines.length) {
+        alertEl.classList.remove('staff-alert-pulse');
+        void alertEl.offsetWidth;
+        alertEl.classList.add('staff-alert-pulse');
+        if (!alertsMuted()) result.lines.forEach(speakNow);
       }
     } catch {
       // leave the indicator as-is until the next successful poll

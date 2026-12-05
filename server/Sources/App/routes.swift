@@ -1186,6 +1186,15 @@ func routes(_ app: Application) throws {
         return try WaitlistStore.shared.active()
     }
 
+    // Everyone who joined in the last N days (default 30, up to the 120 kept)
+    // and what happened: seated, texted, removed, or nobody acted before it
+    // aged off the list.
+    app.get("api", "waitlist", "history") { req throws -> [WaitlistEntry] in
+        try requireStaffAccess(req)
+        let days = min(max(req.query[Int.self, at: "days"] ?? 30, 1), WaitlistStore.retentionDays)
+        return try WaitlistStore.shared.history(days: days)
+    }
+
     app.post("api", "waitlist", ":id", "notify") { req throws -> WaitlistEntry in
         try requireStaffAccess(req)
         guard let id = req.parameters.get("id") else { throw Abort(.badRequest) }
