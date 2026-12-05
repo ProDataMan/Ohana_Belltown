@@ -1494,6 +1494,7 @@ func routes(_ app: Application) throws {
         ("daily-specials-admin.html", "staff/daily-specials-admin.html", true),
         ("instagram-admin.html", "staff/instagram-admin.html", false),
         ("yoshi-print.html", "staff/yoshi-print.html", false),
+        ("training.html", "staff/training.html", false),
         ("staff-rewards-admin.html", "staff/staff-rewards-admin.html", true),
         ("competitor-pricing-admin.html", "staff/competitor-pricing-admin.html", true),
         ("competitor-pricing-upload.html", "staff/competitor-pricing-upload.html", true),

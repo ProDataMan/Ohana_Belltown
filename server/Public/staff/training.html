@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Staff Training — Ohana Belltown</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body class="training-page">
+    <main class="page">
+      <header class="hero training-hero">
+        <p class="eyebrow">Ohana Belltown — Staff</p>
+        <div class="training-welcome">
+          <div class="yoshi-stage training-yoshi">
+            <p class="yoshi-bubble">Aloha, brah! Let me show you how it all works.</p>
+            <div data-yoshi="yoshi-cheer"></div>
+          </div>
+          <div>
+            <h1>Staff Training</h1>
+            <p>Everything the website does for Ohana, one short lesson at a time, with pictures from a real phone. Tap <strong>Got it</strong> at the end of each lesson to tick it off (this phone remembers). Start with <a href="#todo">Yosh's to-do list</a>: the things only the owner can do.</p>
+            <div class="training-progress" aria-live="polite">
+              <div class="training-progress-bar"><span id="training-progress-fill"></span></div>
+              <p id="training-progress-text">0 of 12 lessons done</p>
+            </div>
+          </div>
+        </div>
+        <nav class="training-chapters" aria-label="Lessons">
+          <a href="#todo">To-do</a>
+          <a href="#login">1 · Log in</a>
+          <a href="#guests">2 · What guests see</a>
+          <a href="#waitlist">3 · Waitlist</a>
+          <a href="#deals">4 · Deals</a>
+          <a href="#hours">5 · Hours</a>
+          <a href="#menu">6 · Menu</a>
+          <a href="#rewards">7 · Rewards</a>
+          <a href="#instagram">8 · Instagram</a>
+          <a href="#entertainment">9 · Nights</a>
+          <a href="#printing">10 · Printing</a>
+          <a href="#reports">11 · Reports</a>
+          <a href="#more">12 · Everything else</a>
+          <a href="#checklist">Checklist</a>
+        </nav>
+      </header>
+
+      <!-- ============ YOSH'S TO-DO LIST ============ -->
+      <section class="panel training-todo reveal" id="todo">
+        <div class="training-tip">
+          <div data-yoshi="yoshi-mini"></div>
+          <p><strong>Yosh's to-do list.</strong> These need the owner: an account, a payment, a decision, or Yosh himself. Checked against the live site on Dec 5, 2026. Tap the box when one's done.</p>
+        </div>
+
+        <h2>Do this week</h2>
+        <ol class="todo-list">
+          <li data-todo="resend">
+            <label><input type="checkbox" /> <strong>Turn on guest emails: verify ohanasushigrill.com in Resend</strong></label>
+            <p>The email key is in place, but Resend won't send for our domain until three DNS records are added. Until then, guests get <em>no</em> sign-up confirmations, password resets, birthday emails or "free roll ready" emails, and you get no Monday report. Checked today: still not verified.</p>
+            <p class="todo-how"><strong>How:</strong> resend.com → Domains → Add <code>ohanasushigrill.com</code> → copy the records it shows → add them where the domain's DNS lives: the old <strong>Square / Weebly</strong> domain account (register.com). Then tell Claude, who'll switch the sender to hello@ohanasushigrill.com.</p>
+          </li>
+          <li data-todo="holidays">
+            <label><input type="checkbox" /> <strong>Set holiday hours for Christmas and New Year's</strong></label>
+            <p>No holiday days are set, so the site, Google and the "open now" line will say we're open as usual on Dec 24, 25 and 31 and Jan 1. The hours are also still labeled <em>Fall hours</em>.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/hours-admin.html">Hours</a> → <strong>Add a date</strong> for each day (closed, or the special hours) → change the label to "Winter hours" → Save. See <a href="#hours">lesson 5</a>.</p>
+          </li>
+          <li data-todo="host">
+            <label><input type="checkbox" /> <strong>Set up the host-stand phone or tablet for waitlist alerts</strong></label>
+            <p>People have been joining the waitlist and nobody knew. Now every logged-in staff phone announces new parties and reminds every 15 minutes, but only if one is on, logged in, plugged in and showing the site.</p>
+            <p class="todo-how"><strong>How:</strong> see <a href="#waitlist">lesson 3</a>, then open <a href="/waitlist-admin.html">Waitlist</a> → <strong>Waitlist History</strong> to see who got missed.</p>
+          </li>
+          <li data-todo="cards">
+            <label><input type="checkbox" /> <strong>Reprint the Happy Hour table cards (if not done since Nov 27)</strong></label>
+            <p>Older cards say "Always Happy Hour pricing", which isn't true anymore. New cards print the real Happy Hour times.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/table-card.html">Table Cards</a> → print. See <a href="#printing">lesson 10</a>.</p>
+          </li>
+        </ol>
+
+        <h2>Soon</h2>
+        <ol class="todo-list">
+          <li data-todo="square">
+            <label><input type="checkbox" /> <strong>Take Shop and Gift Card checkout live (Square)</strong></label>
+            <p>Checkout works, but it's still in Square's <em>test mode</em>: only fake cards work and no real money comes in. (Or get Echelon's written quote first if you'd rather use them; they publish no prices.)</p>
+            <p class="todo-how"><strong>How:</strong> Square Developer Dashboard → Credentials → <strong>Production</strong> access token → send it to Claude, who switches test mode off.</p>
+          </li>
+          <li data-todo="voice">
+            <label><input type="checkbox" /> <strong>Record Yosh's two voice lines</strong></label>
+            <p>Yoshi's speaker button uses the phone's robot voice until the real Yosh records <em>"It's not Happy Hour, brah!"</em> and <em>"It's Happy Hour, brah!"</em></p>
+            <p class="todo-how"><strong>How:</strong> iPhone Voice Memos, somewhere quiet, about 2 seconds each → tap the recording → Share → Save to Files → send both to Claude.</p>
+          </li>
+          <li data-todo="nights">
+            <label><input type="checkbox" /> <strong>Book the entertainment nights on the site</strong></label>
+            <p>There are <strong>0 upcoming</strong> DJ, karaoke or Island Nights bookings on the site, so those pages look empty and nobody can share or add them to a calendar.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/entertainment-admin.html">Entertainment</a> → <strong>+ Add Performer</strong>. See <a href="#entertainment">lesson 9</a>.</p>
+          </li>
+          <li data-todo="instagram">
+            <label><input type="checkbox" /> <strong>Pick posts for "Latest on Instagram"</strong></label>
+            <p>The home page section is hidden because no posts are picked yet.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/instagram-admin.html">Instagram Posts</a>. See <a href="#instagram">lesson 8</a>.</p>
+          </li>
+          <li data-todo="photos">
+            <label><input type="checkbox" /> <strong>Add photos to the 25 dishes that don't have one</strong></label>
+            <p>Dishes with photos get opened far more. Missing now, among others: Spicy Salmon Roll, Eel Roll, Veggie Roll, Negihama Roll, Black Widow, Sushi Combo, Veggie Combo, Sushi/Sashimi Combo, Tobiko Sashimi, Mala Shake, Tini Bit Tiki, East Sider.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/edit.html">Menu Editor</a> → the dish → <strong>+ Upload</strong>. See <a href="#menu">lesson 6</a>.</p>
+          </li>
+          <li data-todo="deals">
+            <label><input type="checkbox" /> <strong>Fill more days with deals</strong></label>
+            <p>Only Musubi Monday and Taco Tuesday are set. A deal pops up on the scan popup, the home page and its own shareable page, so each new deal day is free advertising.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/daily-specials-admin.html">Daily Specials</a>. See <a href="#deals">lesson 4</a>.</p>
+          </li>
+          <li data-todo="gbp">
+            <label><input type="checkbox" /> <strong>Tag the website link on Google Business Profile</strong></label>
+            <p>So Analytics can tell Google Business visitors apart from regular Google searches.</p>
+            <p class="todo-how"><strong>How:</strong> Google Business Profile → Edit profile → Website → <code>https://www.ohanasushigrill.com/?utm_source=google-business</code>.</p>
+          </li>
+          <li data-todo="print">
+            <label><input type="checkbox" /> <strong>Print the Yoshi stickers and window sign</strong></label>
+            <p class="todo-how"><strong>How:</strong> <a href="/yoshi-print.html">Yoshi Print Kit</a>. See <a href="#printing">lesson 10</a>.</p>
+          </li>
+        </ol>
+
+        <h2>When you're ready (optional)</h2>
+        <ol class="todo-list">
+          <li data-todo="heartland">
+            <label><input type="checkbox" /> <strong>Connect the Heartland POS</strong></label>
+            <p>Lets the reports show what guests actually <em>ordered</em> after looking at a dish or meeting Yoshi. Needs Heartland's API key and partner key, which nobody has handed over yet.</p>
+          </li>
+          <li data-todo="ordering">
+            <label><input type="checkbox" /> <strong>Decide when to turn on table ordering</strong></label>
+            <p>The site is in <em>menu only</em> mode: guests browse, but the "Add to order" buttons are off. Ordering from the table is built and tested; turning it on is a staff-page switch once servers are ready to watch for orders.</p>
+          </li>
+          <li data-todo="apple">
+            <label><input type="checkbox" /> <strong>Apple sign-in ($99/year)</strong></label>
+            <p>Google and Facebook sign-in already work. Apple's button stays hidden until there's an Apple Developer account.</p>
+          </li>
+          <li data-todo="ai">
+            <label><input type="checkbox" /> <strong>Anthropic API key for reading competitor menus</strong></label>
+            <p>Competitor Pricing has a button that reads prices off a menu photo; it stays hidden until there's an API key with billing (separate from a Claude chat subscription).</p>
+          </li>
+          <li data-todo="uptime">
+            <label><input type="checkbox" /> <strong>Free uptime alerts</strong></label>
+            <p>A free UptimeRobot account texts you if the site ever goes down. Steps are in the repo's <code>docs/uptime-monitoring.md</code>.</p>
+          </li>
+          <li data-todo="rotate">
+            <label><input type="checkbox" /> <strong>Swap the Resend key for a fresh one</strong></label>
+            <p>The current key was pasted into a chat. Good housekeeping, not urgent.</p>
+          </li>
+        </ol>
+      </section>
+
+      <!-- ============ 1. LOG IN ============ -->
+      <section class="panel lesson reveal" id="login" data-lesson="login">
+        <p class="lesson-number">Lesson 1</p>
+        <h2>Log in and find the Staff menu</h2>
+        <p class="lesson-why">Everything for staff lives behind one login. Once you're in, a <strong>Staff ▾</strong> menu shows up on every page of the site.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Logging in">
+            <figure data-tap="50,33"><img src="/images/training/s-login.jpg" alt="The staff login page: Customer and Staff tabs, Google and Facebook sign-in, username and password" loading="lazy" /><figcaption>Go to <strong>ohanasushigrill.com/login</strong>, tap <strong>Staff</strong>, sign in.</figcaption></figure>
+            <figure data-tap="15,12"><img src="/images/training/s-staff-menu.jpg" alt="The Staff menu open, listing Table Orders, Loyalty, Waitlist, Events and more" loading="lazy" /><figcaption>Open the menu (☰) → <strong>Staff ▾</strong> lists every staff page.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <ol>
+              <li>Go to <a href="/login">ohanasushigrill.com/login</a> and tap <strong>Staff</strong>.</li>
+              <li>Sign in with your username and password, or with Google or Facebook if your account is linked.</li>
+              <li>On a phone, tap ☰ and then <strong>Staff ▾</strong>. Every page in this training is in that list.</li>
+              <li>A small <strong>🔔 Alerts on</strong> button sits in the corner. That phone will speak alerts out loud (waitlist, table orders). Tap it to mute.</li>
+              <li><strong>iPhone:</strong> tap anywhere on the screen once after opening the site. iPhones won't talk until you do.</li>
+            </ol>
+            <div class="training-tip">
+              <div data-yoshi="yoshi-mini"></div>
+              <p>Logging in on a phone also stops that phone from counting in the visitor reports, so testing the site doesn't skew the numbers. Lost your password? An admin resets it on <a href="/manage-users.html">Manage Users</a>.</p>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 2. GUESTS ============ -->
+      <section class="panel lesson reveal" id="guests" data-lesson="guests">
+        <p class="lesson-number">Lesson 2</p>
+        <h2>What guests see when they scan the table card</h2>
+        <p class="lesson-why">Each table card has two sides: the <strong>menu side</strong> and the <strong>Happy Hour side</strong>. Yoshi greets guests differently depending on which side they scan and whether it's Happy Hour.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="The guest's phone">
+            <figure data-tap="50,72"><img src="/images/training/g-not-hh.jpg" alt="Yoshi popup: It's not Happy Hour, brah!" loading="lazy" /><figcaption><strong>Happy Hour side, outside Happy Hour:</strong> Yoshi shakes his head. "It's not Happy Hour, brah!"</figcaption></figure>
+            <figure data-tap="50,66"><img src="/images/training/g-hh.jpg" alt="Yoshi popup: It's Happy Hour, brah! Do you want to see the Happy Hour menu?" loading="lazy" /><figcaption><strong>Menu side, during Happy Hour:</strong> "It's Happy Hour, brah! Want the Happy Hour menu?"</figcaption></figure>
+            <figure data-tap="50,60"><img src="/images/training/g-deal.jpg" alt="Scan popup with Yoshi saying Today's deal, brah! for Holiday Musubi Bash" loading="lazy" /><figcaption><strong>On a deal day:</strong> today's deal pops up first, plus a dish we want to sell.</figcaption></figure>
+            <figure data-tap="33,93"><img src="/images/training/g-review.jpg" alt="Small card at the bottom: Enjoying your meal, brah? Leave a review" loading="lazy" /><figcaption><strong>25 minutes in:</strong> a polite ask for a Google review.</figcaption></figure>
+            <figure><img src="/images/training/g-empty-search.jpg" alt="Menu search with no results: No can find, brah." loading="lazy" /><figcaption>Even a search that finds nothing gets a Yoshi.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <h3>Where each side of the card goes</h3>
+            <div class="data-table"><table>
+              <thead><tr><th>Card side</th><th>During Happy Hour</th><th>Any other time</th></tr></thead>
+              <tbody>
+                <tr><td>Menu side</td><td>Full menu + Yoshi asks "want the Happy Hour menu?"</td><td>Full menu</td></tr>
+                <tr><td>Happy Hour side</td><td>Happy Hour menu + Yoshi cheers</td><td>Full menu + "It's not Happy Hour, brah!"</td></tr>
+              </tbody>
+            </table></div>
+            <ul>
+              <li>Happy Hour times come from the <a href="#hours">Hours</a> page (now Mon–Thu 4:30–6pm, Fri 3–6pm). Change them there and everything follows.</li>
+              <li>Each popup shows once per visit, never on every page.</li>
+              <li>The 🔊 button on Yoshi says the line out loud (in Yosh's real voice once he records it).</li>
+              <li>A table card scan also unlocks prices, and later ordering, for that table.</li>
+            </ul>
+            <h3>See them yourself, no scanning needed</h3>
+            <p class="training-links">
+              <a class="cta-button secondary" href="/menu?yoshi=preview" target="_blank" rel="noopener">"Not Happy Hour" Yoshi</a>
+              <a class="cta-button secondary" href="/menu?yoshi=hh" target="_blank" rel="noopener">"It's Happy Hour" Yoshi</a>
+              <a class="cta-button secondary" href="/no-such-page" target="_blank" rel="noopener">Lost-page Yoshi</a>
+            </p>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 3. WAITLIST ============ -->
+      <section class="panel lesson reveal" id="waitlist" data-lesson="waitlist">
+        <p class="lesson-number">Lesson 3</p>
+        <h2>The waitlist (and its alerts)</h2>
+        <p class="lesson-why">Walk-ins can put their name in from their phone at <strong>ohanasushigrill.com/waitlist</strong> before they arrive. It's not a reservation, just a place in line. Staff's job: notice them, text them, seat them.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Waitlist">
+            <figure data-tap="25,50"><img src="/images/training/g-waitlist.jpg" alt="Guest waitlist form: name, phone, party size, note, Join the Waitlist" loading="lazy" /><figcaption>The guest fills in name, phone and party size.</figcaption></figure>
+            <figure data-tap="80,9"><img src="/images/training/s-waitlist.jpg" alt="Staff waitlist with the teal badge: Waitlist, 3 parties waiting" loading="lazy" /><figcaption>Every staff phone shows a teal badge and says "New party of 4 on the waitlist."</figcaption></figure>
+            <figure><img src="/images/training/s-waitlist-history.jpg" alt="Waitlist History: parties, guests, seated, nobody got to them, per day" loading="lazy" /><figcaption><strong>Waitlist History</strong> shows everyone who joined, and who got missed.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <h3>At the host stand, every shift</h3>
+            <ol>
+              <li>Log in on the host phone or tablet, open <a href="/waitlist-admin.html">Waitlist</a>, keep it plugged in with the screen on, and tap the screen once (iPhone).</li>
+              <li>When it says <em>"New party of 4 on the waitlist: Leilani"</em>, the party shows up in <strong>Current Waitlist</strong>, oldest first.</li>
+              <li>Table ready? Tap <strong>Text they're ready</strong>. Your phone's messages app opens with their number and a message; you hit send.</li>
+              <li>When they sit down, pick the table and tap <strong>Seated</strong>. If they left or never came, tap <strong>Remove</strong>.</li>
+              <li>Every <strong>15 minutes</strong>, while anyone is still on the list, the phone reminds you: <em>"2 parties are still on the waitlist. Longest wait, 25 minutes."</em> The reminders stop once everyone is seated or removed.</li>
+            </ol>
+            <div class="training-tip">
+              <div data-yoshi="yoshi-mini"></div>
+              <p>Always mark people <strong>Seated</strong> or <strong>Remove</strong> them. Anyone left on the list drops off after 4 hours and counts as <strong>Nobody got to them</strong> in the history. That's the number to get to zero.</p>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 4. DEALS ============ -->
+      <section class="panel lesson reveal" id="deals" data-lesson="deals">
+        <p class="lesson-number">Lesson 4</p>
+        <h2>Daily deals, holiday deals and posting them</h2>
+        <p class="lesson-why">A deal set here shows up in the scan popup, on the home page, as a badge on its dishes, on /specials, and on its own shareable page.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Daily Specials">
+            <figure data-tap="50,27"><img src="/images/training/s-holiday-deal.jpg" alt="A deal row: Day set to One day only (holiday), date, name, deal, fine print, post links" loading="lazy" /><figcaption>Pick <strong>Every Monday</strong>… or <strong>One day only (holiday)</strong> with a date.</figcaption></figure>
+            <figure data-tap="33,70"><img src="/images/training/s-post-image.jpg" alt="A generated square post image: Holiday Musubi Bash, $4 Spam musubis, with Yoshi" loading="lazy" /><figcaption><strong>Make post image</strong> draws a ready-to-post Instagram picture.</figcaption></figure>
+            <figure><img src="/images/training/g-specials.jpg" alt="The public Specials page listing Daily Deals" loading="lazy" /><figcaption>Guests see the week's deals on <strong>/specials</strong>.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <ol>
+              <li>Open <a href="/daily-specials-admin.html">Daily Specials</a> and tap <strong>Add a daily special</strong>.</li>
+              <li><strong>Day:</strong> "Every Monday" for a weekly deal, or <strong>One day only (holiday)</strong> and pick the date. A one-day deal replaces that day's weekly deal and shows on /specials two weeks ahead.</li>
+              <li>Fill in <strong>Name</strong> ("Musubi Monday"), <strong>Deal</strong> ("$5.50 musubis") and any fine print, and tick the dishes it covers, so they get a badge.</li>
+              <li>Tap <strong>Save</strong>. Untick <strong>On</strong> to pause a deal without deleting it.</li>
+              <li>After saving, each deal has <strong>Copy for Instagram / Facebook / Google</strong> links. They track which network sends people.</li>
+              <li><strong>Make post image</strong> makes a square picture with the dish photo, the deal and Yoshi. Then <strong>Share / save image</strong> and <strong>Copy caption</strong>, and post it.</li>
+            </ol>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 5. HOURS ============ -->
+      <section class="panel lesson reveal" id="hours" data-lesson="hours">
+        <p class="lesson-number">Lesson 5</p>
+        <h2>Hours, holidays and Happy Hour times</h2>
+        <p class="lesson-why">One page runs the "Open now · closes 1am" line everywhere, Google's hours data, the Happy Hour popups and the "We're pau for tonight, brah!" note.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Hours">
+            <figure data-tap="21,68"><img src="/images/training/s-hours.jpg" alt="Hours page: weekly hours per day and a Holidays and special days section with Add a date" loading="lazy" /><figcaption><strong>Holidays &amp; special days → Add a date</strong> for closures and special hours.</figcaption></figure>
+            <figure><img src="/images/training/g-home.jpg" alt="Home page showing Open now, closes 1:30am, and today's hours" loading="lazy" /><figcaption>The home page and every footer update right away.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <ol>
+              <li>Open <a href="/hours-admin.html">Hours</a>.</li>
+              <li><strong>Weekly hours:</strong> open, close and kitchen-close for each day, plus the Happy Hour times.</li>
+              <li><strong>Holidays &amp; special days → Add a date:</strong> mark it closed, or give that day's hours, with a short note ("Christmas"). It shows as "Coming up" ahead of time and drops off after.</li>
+              <li>Update the season label ("Winter hours") when the hours change.</li>
+              <li>Tap <strong>Save hours</strong>.</li>
+            </ol>
+            <div class="training-tip">
+              <div data-yoshi="yoshi-mini"></div>
+              <p>Happy Hour can't run while we're closed. If you open late on a holiday, the Happy Hour popups follow automatically.</p>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 6. MENU ============ -->
+      <section class="panel lesson reveal" id="menu" data-lesson="menu">
+        <p class="lesson-number">Lesson 6</p>
+        <h2>The Menu Editor: prices, photos, sold out</h2>
+        <p class="lesson-why">The online menu is the menu guests read at the table. Keep it right.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Menu Editor">
+            <figure data-tap="10,82"><img src="/images/training/s-menu-editor.jpg" alt="Menu Editor: menu tabs, a category with dish photos, Upload and Google buttons" loading="lazy" /><figcaption>Each dish: name, price, description, photos, tags.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <ol>
+              <li>Open <a href="/edit.html">Menu Editor</a> and pick Food Menu, Sushi, Drinks or Happy Hour.</li>
+              <li>Tap a dish to change its name, price, description or tags; <strong>Save changes</strong>.</li>
+              <li><strong>Sold out tonight?</strong> Tick <strong>86'd / sold out today</strong>. Guests see "Sold Out Today" and Yoshi says "Ho, sold out today, brah." Switch it back tomorrow.</li>
+              <li><strong>Photos:</strong> <strong>+ Upload</strong> from your phone (big photos are shrunk automatically), or <strong>+ Google</strong> to use a guest's Google Maps photo.</li>
+              <li><strong>Scan pitch</strong> (the "Try our ___" line): a sentence or two. Dishes with a pitch take turns in the scan popup. Use it for the dishes you most want to sell.</li>
+            </ol>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 7. REWARDS ============ -->
+      <section class="panel lesson reveal" id="rewards" data-lesson="rewards">
+        <p class="lesson-number">Lesson 7</p>
+        <h2>The sushi punch card</h2>
+        <p class="lesson-why">10 punches = a free roll. The card is the guest's phone number; no paper card to lose.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Rewards">
+            <figure><img src="/images/training/g-rewards.jpg" alt="Public Rewards page: 10 punches, one free roll, how it works" loading="lazy" /><figcaption>What guests read on <strong>/rewards</strong>.</figcaption></figure>
+            <figure data-tap="62,24"><img src="/images/training/s-loyalty.jpg" alt="Loyalty page: phone number, Look up, +1 Punch, Redeem free roll, 3 of 10 punches" loading="lazy" /><figcaption>Type their phone → <strong>+1 Punch (sushi order)</strong>.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <ol>
+              <li><strong>Punch:</strong> <a href="/loyalty-admin.html">Loyalty</a> → type the guest's phone → <strong>+1 Punch</strong> for a sushi order. A new number makes a new card.</li>
+              <li><strong>Free roll:</strong> at 10 punches, type the roll in <strong>Redeeming</strong> → <strong>Redeem free roll</strong>. Rolls up to the cap ($12) count.</li>
+              <li><strong>Photo and tag bonuses:</strong> guests send a photo or social tag from /rewards; approve or reject it under <strong>Bonus Requests</strong> on the Loyalty page. 10 approved = 1 punch.</li>
+              <li><strong>Guest photo wall:</strong> an approved photo where the guest said OK gets a <strong>Post on page</strong> box; it then shows on the home page and Gallery.</li>
+              <li><strong>Automatic:</strong> a birthday bonus punch every year, and (once emails are on) a "Your free roll is ready, brah!" email from Yoshi.</li>
+            </ol>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 8. INSTAGRAM ============ -->
+      <section class="panel lesson reveal" id="instagram" data-lesson="instagram">
+        <p class="lesson-number">Lesson 8</p>
+        <h2>"Latest on Instagram" on the home page</h2>
+        <p class="lesson-why">Show up to 6 of our best posts on the home page. No passwords or Instagram setup needed.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Instagram Posts">
+            <figure data-tap="50,41"><img src="/images/training/s-instagram.jpg" alt="Instagram Posts page with six link boxes" loading="lazy" /><figcaption>Paste a post link in each box, newest first.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <ol>
+              <li>In the Instagram app, open the post → <strong>⋯</strong> (or the paper-plane) → <strong>Copy link</strong>.</li>
+              <li>Open <a href="/instagram-admin.html">Instagram Posts</a> and paste it into <strong>Post 1</strong>.</li>
+              <li>Up to 6, newest first → <strong>Save</strong> → <strong>See it on the home page</strong>.</li>
+              <li>Leave them all blank to hide the section.</li>
+            </ol>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 9. ENTERTAINMENT ============ -->
+      <section class="panel lesson reveal" id="entertainment" data-lesson="entertainment">
+        <p class="lesson-number">Lesson 9</p>
+        <h2>DJ nights, karaoke and Island Nights</h2>
+        <p class="lesson-why">Each night has its own page (Wednesday is Island Nights, Thu–Sat DJ Night, Sunday Karaoke). Guests can add a show to their calendar or share it.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Entertainment">
+            <figure data-tap="25,85"><img src="/images/training/s-entertainment.jpg" alt="Entertainment page: Upcoming Bookings, All Nights, + Add Performer" loading="lazy" /><figcaption><strong>+ Add Performer</strong>: date, name, start time, bio, photos.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <ol>
+              <li>Open <a href="/entertainment-admin.html">Entertainment</a> → <strong>+ Add Performer</strong>.</li>
+              <li>Pick the date; the right night's page picks it up by itself.</li>
+              <li>Add the performer's name, start time (9pm if blank), a short bio and a photo.</li>
+              <li>Performers themselves can get a login that only lets them add their own bookings.</li>
+            </ol>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 10. PRINTING ============ -->
+      <section class="panel lesson reveal" id="printing" data-lesson="printing">
+        <p class="lesson-number">Lesson 10</p>
+        <h2>Printing: table cards and the Yoshi kit</h2>
+        <p class="lesson-why">Printed things pull live info (table numbers, Happy Hour times, deals), so reprint when those change.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Printing">
+            <figure><img src="/images/training/s-table-cards.jpg" alt="Table Cards page with printing instructions" loading="lazy" /><figcaption><strong>Table Cards:</strong> one card per table, 2 to a page.</figcaption></figure>
+            <figure data-tap="28,31"><img src="/images/training/s-print-kit.jpg" alt="Yoshi Print Kit: sticker sheet with Print stickers button" loading="lazy" /><figcaption><strong>Yoshi Print Kit:</strong> stickers, table tent, window sign.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <ol>
+              <li><strong>Table cards:</strong> <a href="/table-card.html">Table Cards</a> → print on a computer (Ctrl/Cmd+P), landscape, "Actual size". Cut on the dashed line; fits a 4×6 stand. Each card's QR code is tied to its table.</li>
+              <li><strong>Yoshi Print Kit:</strong> <a href="/yoshi-print.html">Yoshi Print Kit</a> → <strong>Print stickers</strong>, <strong>Print table tent</strong> or <strong>Print window sign</strong>. Letter paper, "Actual size", or <strong>Save as PDF</strong> to send to a print shop.</li>
+              <li>The table tent folds in half and stands up; it lists the Happy Hour times and this week's deals.</li>
+            </ol>
+            <div class="training-tip">
+              <div data-yoshi="yoshi-mini"></div>
+              <p>Print from a computer for the cleanest result. Phones' print dialogs sometimes shrink the page.</p>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 11. REPORTS ============ -->
+      <section class="panel lesson reveal" id="reports" data-lesson="reports">
+        <p class="lesson-number">Lesson 11</p>
+        <h2>The reports: what to look at once a week</h2>
+        <p class="lesson-why">Ten minutes on Monday is enough. Staff phones and bots are left out of every number.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Reports">
+            <figure><img src="/images/training/s-analytics-social.jpg" alt="Analytics: Social and Sharing, Where Visitors Come From, Top Pages" loading="lazy" /><figcaption><strong>Analytics:</strong> visitors, where they came from, shares, review taps.</figcaption></figure>
+            <figure><img src="/images/training/s-qr-yoshi.jpg" alt="QR Insights: the Yoshi report" loading="lazy" /><figcaption><strong>QR Insights:</strong> table scans, popular dishes, and how Yoshi is doing.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <h3><a href="/analytics.html">Analytics</a></h3>
+            <ul>
+              <li><strong>Actions:</strong> taps on Order Online, Call and Directions. That's real business.</li>
+              <li><strong>Social &amp; Sharing:</strong> shares, calendar adds, Google review taps, and visits from Instagram, Facebook and shared links, week by week.</li>
+              <li><strong>Where Visitors Come From</strong> and <strong>Most-Viewed Menu Items</strong>.</li>
+              <li><strong>Feedback:</strong> what guests sent through the Feedback button.</li>
+            </ul>
+            <h3><a href="/qr-insights.html">QR Insights</a> (admins)</h3>
+            <ul>
+              <li><strong>Floor map:</strong> which tables scan. A table with no scans usually has a missing or damaged card.</li>
+              <li><strong>Searches:</strong> what guests looked for and didn't find. Ideas for the menu.</li>
+              <li><strong>Yoshi:</strong> how many guests he greeted, who stayed, and who came back during Happy Hour.</li>
+            </ul>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ 12. EVERYTHING ELSE ============ -->
+      <section class="panel lesson reveal" id="more" data-lesson="more">
+        <p class="lesson-number">Lesson 12</p>
+        <h2>Everything else, in one minute</h2>
+        <div class="more-grid">
+          <div><h3>Table ordering</h3><p><strong>Off right now</strong> (menu only). When it's turned on, guests tap "Add to order" at the table, staff phones announce "2 new items at table 12", and staff confirm it on <a href="/table-orders-admin.html">Table Orders</a>. It's a heads-up, not payment; the check is still rung up as usual.</p></div>
+          <div><h3>Shop and Gift Cards</h3><p>Merch and gift cards can be bought online. <strong>Still in test mode</strong> (no real money) until Square goes live. Orders show on <a href="/swag-admin.html">Swag</a> and <a href="/gift-cards-admin.html">Gift Cards</a>.</p></div>
+          <div><h3>Feedback button</h3><p>The pink <strong>Feedback</strong> tab on every page. New feedback shows as a badge for staff; read it on <a href="/analytics.html?section=feedback">Analytics → Feedback</a>.</p></div>
+          <div><h3>Staff accounts</h3><p>Admins add people on <a href="/manage-users.html">Manage Users</a>: employee, admin, or performer. New people get a temporary password and pick their own at first login.</p></div>
+          <div><h3>Staff Rewards</h3><p>Staff earn points for keeping the site fresh (new photos, price updates, events, social posts) and trade them for a free roll or swag. Admins approve on <a href="/staff-rewards-admin.html">Staff Rewards</a>.</p></div>
+          <div><h3>Competitor Pricing</h3><p><a href="/competitor-pricing-admin.html">Competitor Pricing</a> (admins) compares our prices with nearby restaurants for the same dishes, from their menu photos.</p></div>
+          <div><h3>Link previews</h3><p>Shared links to a dish, deal or show come with a photo preview (Yoshi if there's no photo) in texts and on social.</p></div>
+          <div><h3>Need more detail?</h3><p>The full reference for every page is in <a href="/help.html">Help</a>.</p></div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
+      <!-- ============ CHECKLIST ============ -->
+      <section class="panel reveal" id="checklist">
+        <h2>Quick checklist</h2>
+        <div class="checklist-grid">
+          <div>
+            <h3>Every shift</h3>
+            <ul>
+              <li>Host phone logged in on <a href="/waitlist-admin.html">Waitlist</a>, plugged in, alerts on.</li>
+              <li>Mark waitlist parties Seated or Remove them.</li>
+              <li>Mark sold-out dishes in the <a href="/edit.html">Menu Editor</a> (and back on tomorrow).</li>
+              <li>Punch sushi orders on <a href="/loyalty-admin.html">Loyalty</a>.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Every week</h3>
+            <ul>
+              <li>Post the week's deals (<strong>Make post image</strong>).</li>
+              <li>Check <a href="/waitlist-admin.html">Waitlist History</a>: "Nobody got to them" should be 0.</li>
+              <li>Glance at <a href="/analytics.html">Analytics</a> and the feedback.</li>
+              <li>Book upcoming nights on <a href="/entertainment-admin.html">Entertainment</a>.</li>
+              <li>Approve rewards photo claims.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>When things change</h3>
+            <ul>
+              <li>Holidays → <a href="/hours-admin.html">Hours</a>.</li>
+              <li>New dish or price → <a href="/edit.html">Menu Editor</a>.</li>
+              <li>Happy Hour times change → Hours, then reprint the table cards and table tents.</li>
+              <li>New staff → <a href="/manage-users.html">Manage Users</a>, then send them here.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="training-finish">
+          <div data-yoshi="yoshi-cheer"></div>
+          <p class="yoshi-bubble training-finish-bubble">Shoots, you're all set! Mahalo, brah. 🤙</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="/nav.js"></script>
+    <script src="../staff-auth.js"></script>
+    <script src="/yoshi.js"></script>
+    <script src="../training.js"></script>
+  </body>
+</html>
