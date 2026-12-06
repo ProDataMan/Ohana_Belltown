@@ -68,40 +68,15 @@ async function doPunch() {
   }
 }
 
-// A dish picker with real search, mirroring the same pattern used on
-// /rewards for the bonus-punch dish field — a <datalist> gives free
-// substring-filtered autocomplete without a custom dropdown widget, and a
-// name->id map covers the gap since the datalist can only carry display text.
+// Which roll they're redeeming: suggestions as you type, with prices
+// (dish-picker.js; the server still checks the redemption cap).
 const redeemItemInput = document.getElementById('redeem-item-input');
-const redeemItemOptionsEl = document.getElementById('redeem-item-options');
-let redeemMenuItemsByName = {};
-
-async function loadMenuItemsForRedeemPicker() {
-  try {
-    const response = await fetch('/api/menu');
-    if (!response.ok) return;
-    const menu = await response.json();
-    (menu.categories || []).forEach((category) => {
-      (category.items || []).forEach((item) => {
-        redeemMenuItemsByName[item.name] = item.id;
-      });
-    });
-    redeemItemOptionsEl.innerHTML = Object.keys(redeemMenuItemsByName)
-      .sort((a, b) => a.localeCompare(b))
-      .map((name) => `<option value="${name.replaceAll('"', '&quot;')}"></option>`)
-      .join('');
-  } catch {
-    // The picker just won't offer suggestions — redeeming still validates
-    // against whatever was typed, which will simply fail to match anything.
-  }
-}
-loadMenuItemsForRedeemPicker();
+const redeemPicker = window.ohanaDishPicker(redeemItemInput, { showPrice: true });
 
 async function doRedeem() {
   const phone = phoneInput.value.trim();
   if (!phone) return setLoyaltyStatus(cardStatus, 'Enter a phone number first.', true);
-  const typedItem = redeemItemInput.value.trim();
-  const menuItemId = redeemMenuItemsByName[typedItem];
+  const menuItemId = redeemPicker.selected()?.id;
   if (!menuItemId) return setLoyaltyStatus(cardStatus, 'Pick which menu item they\'re redeeming from the list.', true);
   setLoyaltyStatus(cardStatus, 'Redeeming...', false);
   try {
@@ -115,7 +90,7 @@ async function doRedeem() {
       throw new Error(body?.reason || `Redeem failed (${response.status}) — this card may not have 10 punches yet.`);
     }
     renderCard(await response.json());
-    redeemItemInput.value = '';
+    redeemPicker.clear();
     setLoyaltyStatus(cardStatus, 'Reward redeemed — enjoy the free roll!', false);
   } catch (error) {
     setLoyaltyStatus(cardStatus, error.message, true);

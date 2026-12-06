@@ -175,34 +175,9 @@ typeRadios.forEach((radio) => {
   });
 });
 
-// A dish picker with real search, since there are ~250 menu items — a
-// <datalist> gives free substring-filtered autocomplete without a custom
-// dropdown widget. Keeps a name->id map since the datalist itself can only
-// carry display text, not the id the backend actually needs.
+// Which dish a photo is of: suggestions as you type (dish-picker.js).
 const menuItemInput = document.getElementById('bonus-menu-item-input');
-const menuItemOptionsEl = document.getElementById('bonus-menu-item-options');
-let menuItemsByName = {};
-
-async function loadMenuItemsForPicker() {
-  try {
-    const response = await fetch('/api/menu');
-    if (!response.ok) return;
-    const menu = await response.json();
-    (menu.categories || []).forEach((category) => {
-      (category.items || []).forEach((item) => {
-        menuItemsByName[item.name] = item.id;
-      });
-    });
-    menuItemOptionsEl.innerHTML = Object.keys(menuItemsByName)
-      .sort((a, b) => a.localeCompare(b))
-      .map((name) => `<option value="${name.replaceAll('"', '&quot;')}"></option>`)
-      .join('');
-  } catch {
-    // The picker just won't offer suggestions — submission still validates
-    // against whatever was typed, which will simply fail to match anything.
-  }
-}
-loadMenuItemsForPicker();
+const dishPicker = window.ohanaDishPicker(menuItemInput);
 
 // States the real redemption cap in the "How It Works" copy instead of a
 // hardcoded number, so raising or lowering it from the admin side (see
@@ -220,9 +195,8 @@ loadMenuItemsForPicker();
 })();
 
 function selectedMenuItem() {
-  const typed = menuItemInput.value.trim();
-  const id = menuItemsByName[typed];
-  return id ? { id, name: typed } : null;
+  const dish = dishPicker.selected();
+  return dish ? { id: dish.id, name: dish.name } : null;
 }
 
 document.getElementById('bonus-form').addEventListener('submit', async (event) => {
