@@ -145,6 +145,7 @@ window.ohanaSession = window.ohanaSession || fetch('/api/session')
       startStaffAlertMuteToggle();
       startStaffTableOrderAlerts();
       startStaffWaitlistAlerts();
+      if (session.staff.role !== 'entertainmentProvider') startStaffReservationAlerts();
       startStaffFeedbackAlerts();
       if (session.staff.role === 'admin') {
         startStaffCompetitorPhotoAlerts();
@@ -170,6 +171,7 @@ window.OHANA_STAFF_GROUPS = [
     label: 'Tonight',
     blurb: 'During service',
     pages: [
+      { href: '/reservations-admin.html', label: 'Reservations', desc: "Tonight's book, phone bookings, settings", badge: 'reservations' },
       { href: '/waitlist-admin.html', label: 'Waitlist', desc: 'Who is waiting, text them, seat them', badge: 'waitlist' },
       { href: '/table-orders-admin.html', label: 'Table Orders', desc: 'Orders guests sent from their table', badge: 'orders' },
       { href: '/loyalty-admin.html', label: 'Punch Cards', desc: 'Punch, redeem a free roll, photo bonuses' },
@@ -669,6 +671,99 @@ function startStaffWaitlistAlerts() {
         void alertEl.offsetWidth;
         alertEl.classList.add('staff-alert-pulse');
         if (!alertsMuted()) result.lines.forEach(speakNow);
+      }
+    } catch {
+      // leave the indicator as-is until the next successful poll
+    }
+  }
+
+  poll();
+  setInterval(poll, 20000);
+}
+
+// Reservations: a badge with today's count (and how many still need
+// confirming), a spoken "New reservation: party of 4, Friday at 7pm,
+// Leilani" for each online booking, and "Party of 4 for 7pm, Leilani,
+// arrives in 15 minutes" once per reservation. Announced ids are kept per
+// device (localStorage), like the waitlist alerts.
+const RESERVATION_ANNOUNCED_KEY = 'ohana_reservations_announced';
+const RESERVATION_ARRIVING_KEY = 'ohana_reservations_arriving';
+
+function reservationTimeLabel(time) {
+  const [h, m] = time.split(':').map(Number);
+  return `${h % 12 === 0 ? 12 : h % 12}${m ? `:${String(m).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`;
+}
+
+function reservationDayWord(date) {
+  const [y, mo, d] = date.split('-').map(Number);
+  const day = new Date(y, mo - 1, d);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = Math.round((day - today) / 86400000);
+  if (diff === 0) return 'tonight';
+  if (diff === 1) return 'tomorrow';
+  return day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+function startStaffReservationAlerts() {
+  const alertEl = document.createElement('a');
+  alertEl.href = '/reservations-admin.html';
+  alertEl.className = 'staff-order-alert staff-reservation-alert';
+  alertEl.hidden = true;
+  getStaffAlertsContainer().appendChild(alertEl);
+  const read = (key) => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || [];
+    } catch {
+      return [];
+    }
+  };
+  const write = (key, value) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value.slice(-200)));
+    } catch {}
+  };
+
+  async function poll() {
+    try {
+      const response = await fetch('/api/reservations/staff-summary');
+      if (!response.ok) return;
+      const data = await response.json();
+      const toConfirm = data.requests.length;
+      if (data.today.length || toConfirm) {
+        const parts = [];
+        if (data.today.length) parts.push(`${data.today.length} tonight`);
+        if (toConfirm) parts.push(`${toConfirm} to confirm`);
+        alertEl.textContent = `Reservations: ${parts.join(', ')}`;
+        alertEl.hidden = false;
+      } else {
+        alertEl.hidden = true;
+      }
+      const lines = [];
+      const announced = read(RESERVATION_ANNOUNCED_KEY);
+      data.recentlyBooked.filter((r) => r.source === 'online' && !announced.includes(r.id)).forEach((r) => {
+        lines.push(`New reservation${r.status === 'requested' ? ' request' : ''}: party of ${r.partySize}, ${reservationDayWord(r.date)} at ${reservationTimeLabel(r.time)}, ${r.name}.`);
+        announced.push(r.id);
+      });
+      write(RESERVATION_ANNOUNCED_KEY, announced);
+      const arriving = read(RESERVATION_ARRIVING_KEY);
+      const now = new Date();
+      data.today.filter((r) => r.status === 'confirmed' && !arriving.includes(r.id)).forEach((r) => {
+        const [h, m] = r.time.split(':').map(Number);
+        const at = new Date(now);
+        at.setHours(h, m, 0, 0);
+        const minutes = Math.round((at - now) / 60000);
+        if (minutes <= 15 && minutes >= -5) {
+          lines.push(`Party of ${r.partySize} for ${reservationTimeLabel(r.time)}, ${r.name}, ${minutes > 0 ? `arrives in ${minutes} minutes` : 'is due now'}.`);
+          arriving.push(r.id);
+        }
+      });
+      write(RESERVATION_ARRIVING_KEY, arriving);
+      if (lines.length) {
+        alertEl.classList.remove('staff-alert-pulse');
+        void alertEl.offsetWidth;
+        alertEl.classList.add('staff-alert-pulse');
+        if (!alertsMuted()) lines.forEach(speakNow);
       }
     } catch {
       // leave the indicator as-is until the next successful poll
@@ -1364,6 +1459,12 @@ window.ohanaHours = window.ohanaHours || fetch('/api/hours')
       ${hours.holidayNote ? `<p class="hours-note">${esc(hours.holidayNote)}</p>` : ''}
     `;
   });
+
+  // "Reserve a Table" links (site menu, home page) only while online
+  // booking is switched on (Reservations → Settings).
+  if (hours.reservationsEnabled) {
+    document.querySelectorAll('[data-reservations]').forEach((el) => { el.hidden = false; });
+  }
 
   // Happy Hour times, worked out against the opening hours.
   if (hours.happyHourSummary) {

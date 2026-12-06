@@ -138,6 +138,7 @@ const ACTION_LABELS = {
   email: 'Email',
   share: 'Shared a link',
   'add-to-calendar': 'Added to calendar',
+  reservation: 'Booked a table online',
   review: 'Opened Google review',
 };
 

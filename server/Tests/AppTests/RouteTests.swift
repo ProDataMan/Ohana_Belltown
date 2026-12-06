@@ -29,6 +29,8 @@ final class RouteTests: XCTestCase {
         CustomerUserStore.shared.configure(dataDirectory: tempDir.path)
         AnalyticsStore.shared.configure(dataDirectory: tempDir.path)
         WaitlistStore.shared.configure(dataDirectory: tempDir.path)
+        ReservationStore.shared.configure(dataDirectory: tempDir.path)
+        BusinessHoursStore.shared.configure(dataDirectory: tempDir.path)
         TableOrdersStore.shared.configure(dataDirectory: tempDir.path)
         StaffingStore.shared.configure(dataDirectory: tempDir.path)
         OrderSystemStore.shared.configure(dataDirectory: tempDir.path)
@@ -456,6 +458,62 @@ final class RouteTests: XCTestCase {
             XCTAssertEqual(res.status, .ok)
             XCTAssertTrue(res.body.string.contains("staff-home.js"))
         }
+    }
+
+    func testReservationsOffUntilTurnedOnThenBookManageAndCancel() throws {
+        let json: HTTPHeaders = ["Content-Type": "application/json"]
+        let tomorrow = BusinessHoursCalculator.dayKey(Date().addingTimeInterval(86_400))
+        try app.test(.GET, "api/reservations/config") { res in
+            XCTAssertFalse(try res.content.decode(ReservationConfigPublic.self).enabled, "off until an admin turns it on")
+        }
+        try app.test(.GET, "api/reservations/availability?date=\(tomorrow)&party=2") { XCTAssertEqual($0.status, .forbidden) }
+        let booking = #"{"name":"Leilani","phone":"(206) 555-0142","email":"leilani@example.com","partySize":4,"date":"\#(tomorrow)","time":"TIME","note":"birthday"}"#
+        try app.test(.POST, "api/reservations", headers: json, body: ByteBuffer(string: booking.replacingOccurrences(of: "TIME", with: "18:00"))) {
+            XCTAssertEqual($0.status, .forbidden)
+        }
+
+        let (admin, employee) = try makeAdminAndSecondAccount(username: "host", password: "password123", role: "employee")
+        var settings = ReservationSettings.initial
+        settings.enabled = true
+        let settingsBody = ByteBuffer(data: try JSONEncoder().encode(settings))
+        try app.test(.PUT, "api/reservations/settings", headers: ["Content-Type": "application/json", "Cookie": employee], body: settingsBody) {
+            XCTAssertEqual($0.status, .forbidden, "only admins change the settings")
+        }
+        try app.test(.PUT, "api/reservations/settings", headers: ["Content-Type": "application/json", "Cookie": admin], body: settingsBody) {
+            XCTAssertEqual($0.status, .ok)
+        }
+        try app.test(.GET, "api/hours") { XCTAssertTrue(try $0.content.decode(BusinessHoursPublic.self).reservationsEnabled) }
+
+        var time = ""
+        try app.test(.GET, "api/reservations/availability?date=\(tomorrow)&party=4") { res in
+            let availability = try res.content.decode(ReservationAvailability.self)
+            XCTAssertFalse(availability.slots.isEmpty)
+            XCTAssertEqual(availability.slots.map(\.booked).max(), 0, "guests don't see counts")
+            time = availability.slots.last!.time
+        }
+        var token = ""
+        try app.test(.POST, "api/reservations", headers: json, body: ByteBuffer(string: booking.replacingOccurrences(of: "TIME", with: time))) { res in
+            XCTAssertEqual(res.status, .ok)
+            let r = try res.content.decode(ReservationPublic.self)
+            XCTAssertEqual(r.status, "confirmed")
+            XCTAssertEqual(r.code.count, 6)
+            XCTAssertTrue(r.canCancel)
+            token = r.token
+        }
+        try app.test(.GET, "reservation/\(token)") { XCTAssertEqual($0.status, .ok) }
+        try app.test(.GET, "api/reservations/manage/\(token)/calendar.ics") { res in
+            XCTAssertTrue(res.body.string.contains("SUMMARY:Dinner at Ohana Belltown (party of 4)"))
+        }
+        try app.test(.GET, "api/reservations/staff-summary") { XCTAssertEqual($0.status, .unauthorized) }
+        try app.test(.GET, "api/reservations/day?date=\(tomorrow)", headers: ["Cookie": employee]) { res in
+            let rows = try res.content.decode([Reservation].self)
+            XCTAssertEqual(rows.map(\.phone), ["2065550142"])
+            XCTAssertEqual(rows.first?.note, "birthday")
+        }
+        try app.test(.POST, "api/reservations/manage/\(token)/cancel") { res in
+            XCTAssertEqual(try res.content.decode(ReservationPublic.self).status, "cancelled")
+        }
+        try app.test(.GET, "api/reservations/manage/not-a-real-token-at-all") { XCTAssertEqual($0.status, .notFound) }
     }
 
     func testWaitlistDropsEntriesOlderThanRetention() throws {

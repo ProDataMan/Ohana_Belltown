@@ -50,9 +50,10 @@ enum LoyaltyEmails {
     /// table-based column with inline styles, which is what email apps
     /// (Gmail, Outlook, Apple Mail) reliably show; Yoshi is a PNG because
     /// most of them don't show SVG.
-    static func message(subject: String, heading: String, paragraphs: [String], button: (String, String)) -> Message {
+    static let rewardsFooter = "You're getting this because you have rewards on your Ohana Belltown account. Ohana Belltown, 2207 1st Ave, Seattle, WA 98121."
+
+    static func message(subject: String, heading: String, paragraphs: [String], button: (String, String), footer: String = rewardsFooter) -> Message {
         let base = PublicBaseURL.get()
-        let footer = "You're getting this because you have rewards on your Ohana Belltown account. Ohana Belltown, 2207 1st Ave, Seattle, WA 98121."
         let text = ([heading] + paragraphs + ["\(button.0): \(button.1)", "", footer]).joined(separator: "\n\n")
         let body = paragraphs
             .map { "<p style=\"margin:0 0 14px;font-size:16px;line-height:1.5;color:#14101c\">\(SharePages.escape($0))</p>" }

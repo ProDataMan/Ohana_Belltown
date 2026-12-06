@@ -22,7 +22,7 @@
             <p>Everything the website does for Ohana, one short lesson at a time, with pictures from a real phone. Tap <strong>Got it</strong> at the end of each lesson to tick it off (this phone remembers). Start with <a href="#todo">Yosh's to-do list</a>: the things only the owner can do.</p>
             <div class="training-progress" aria-live="polite">
               <div class="training-progress-bar"><span id="training-progress-fill"></span></div>
-              <p id="training-progress-text">0 of 12 lessons done</p>
+              <p id="training-progress-text">0 of 13 lessons done</p>
             </div>
           </div>
         </div>
@@ -31,15 +31,16 @@
           <a href="#login">1 · Log in</a>
           <a href="#guests">2 · What guests see</a>
           <a href="#waitlist">3 · Waitlist</a>
-          <a href="#deals">4 · Deals</a>
-          <a href="#hours">5 · Hours</a>
-          <a href="#menu">6 · Menu</a>
-          <a href="#rewards">7 · Rewards</a>
-          <a href="#instagram">8 · Instagram</a>
-          <a href="#entertainment">9 · Nights</a>
-          <a href="#printing">10 · Printing</a>
-          <a href="#reports">11 · Reports</a>
-          <a href="#more">12 · Everything else</a>
+          <a href="#reservations">4 · Reservations</a>
+          <a href="#deals">5 · Deals</a>
+          <a href="#hours">6 · Hours</a>
+          <a href="#menu">7 · Menu</a>
+          <a href="#rewards">8 · Rewards</a>
+          <a href="#instagram">9 · Instagram</a>
+          <a href="#entertainment">10 · Nights</a>
+          <a href="#printing">11 · Printing</a>
+          <a href="#reports">12 · Reports</a>
+          <a href="#more">13 · Everything else</a>
           <a href="#checklist">Checklist</a>
         </nav>
       </header>
@@ -61,7 +62,7 @@
           <li data-todo="holidays">
             <label><input type="checkbox" /> <strong>Set holiday hours for Christmas and New Year's</strong></label>
             <p>No holiday days are set, so the site, Google and the "open now" line will say we're open as usual on Dec 24, 25 and 31 and Jan 1. The hours are also still labeled <em>Fall hours</em>.</p>
-            <p class="todo-how"><strong>How:</strong> <a href="/hours-admin.html">Hours</a> → <strong>Add a date</strong> for each day (closed, or the special hours) → change the label to "Winter hours" → Save. See <a href="#hours">lesson 5</a>.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/hours-admin.html">Hours</a> → <strong>Add a date</strong> for each day (closed, or the special hours) → change the label to "Winter hours" → Save. See <a href="#hours">lesson 6</a>.</p>
           </li>
           <li data-todo="host">
             <label><input type="checkbox" /> <strong>Set up the host-stand phone or tablet for waitlist alerts</strong></label>
@@ -71,12 +72,17 @@
           <li data-todo="cards">
             <label><input type="checkbox" /> <strong>Reprint the Happy Hour table cards (if not done since Nov 27)</strong></label>
             <p>Older cards say "Always Happy Hour pricing", which isn't true anymore. New cards print the real Happy Hour times.</p>
-            <p class="todo-how"><strong>How:</strong> <a href="/table-card.html">Table Cards</a> → print. See <a href="#printing">lesson 10</a>.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/table-card.html">Table Cards</a> → print. See <a href="#printing">lesson 11</a>.</p>
           </li>
         </ol>
 
         <h2>Soon</h2>
         <ol class="todo-list">
+          <li data-todo="reservations">
+            <label><input type="checkbox" /> <strong>Switch on online reservations</strong></label>
+            <p>The reservation system is built and ready, but online booking is <em>off</em> until you turn it on. Check the settings first (8 people max online, 16 guests per half hour, last booking an hour before the kitchen closes), and set the holiday hours first.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/reservations-admin.html">Reservations</a> → Settings → tick <strong>Online booking is on</strong> → Save. See <a href="#reservations">lesson 4</a>.</p>
+          </li>
           <li data-todo="square">
             <label><input type="checkbox" /> <strong>Take Shop and Gift Card checkout live (Square)</strong></label>
             <p>Checkout works, but it's still in Square's <em>test mode</em>: only fake cards work and no real money comes in. (Or get Echelon's written quote first if you'd rather use them; they publish no prices.)</p>
@@ -90,22 +96,22 @@
           <li data-todo="nights">
             <label><input type="checkbox" /> <strong>Book the entertainment nights on the site</strong></label>
             <p>There are <strong>0 upcoming</strong> DJ, karaoke or Island Nights bookings on the site, so those pages look empty and nobody can share or add them to a calendar.</p>
-            <p class="todo-how"><strong>How:</strong> <a href="/entertainment-admin.html">Entertainment</a> → <strong>+ Add Performer</strong>. See <a href="#entertainment">lesson 9</a>.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/entertainment-admin.html">Entertainment</a> → <strong>+ Add Performer</strong>. See <a href="#entertainment">lesson 10</a>.</p>
           </li>
           <li data-todo="instagram">
             <label><input type="checkbox" /> <strong>Pick posts for "Latest on Instagram"</strong></label>
             <p>The home page section is hidden because no posts are picked yet.</p>
-            <p class="todo-how"><strong>How:</strong> <a href="/instagram-admin.html">Instagram Posts</a>. See <a href="#instagram">lesson 8</a>.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/instagram-admin.html">Instagram Posts</a>. See <a href="#instagram">lesson 9</a>.</p>
           </li>
           <li data-todo="photos">
             <label><input type="checkbox" /> <strong>Add photos to the 25 dishes that don't have one</strong></label>
             <p>Dishes with photos get opened far more. Missing now, among others: Spicy Salmon Roll, Eel Roll, Veggie Roll, Negihama Roll, Black Widow, Sushi Combo, Veggie Combo, Sushi/Sashimi Combo, Tobiko Sashimi, Mala Shake, Tini Bit Tiki, East Sider.</p>
-            <p class="todo-how"><strong>How:</strong> <a href="/edit.html">Menu Editor</a> → the dish → <strong>+ Upload</strong>. See <a href="#menu">lesson 6</a>.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/edit.html">Menu Editor</a> → the dish → <strong>+ Upload</strong>. See <a href="#menu">lesson 7</a>.</p>
           </li>
           <li data-todo="deals">
             <label><input type="checkbox" /> <strong>Fill more days with deals</strong></label>
             <p>Only Musubi Monday and Taco Tuesday are set. A deal pops up on the scan popup, the home page and its own shareable page, so each new deal day is free advertising.</p>
-            <p class="todo-how"><strong>How:</strong> <a href="/daily-specials-admin.html">Daily Specials</a>. See <a href="#deals">lesson 4</a>.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/daily-specials-admin.html">Daily Specials</a>. See <a href="#deals">lesson 5</a>.</p>
           </li>
           <li data-todo="gbp">
             <label><input type="checkbox" /> <strong>Tag the website link on Google Business Profile</strong></label>
@@ -114,7 +120,7 @@
           </li>
           <li data-todo="print">
             <label><input type="checkbox" /> <strong>Print the Yoshi stickers and window sign</strong></label>
-            <p class="todo-how"><strong>How:</strong> <a href="/yoshi-print.html">Yoshi Print Kit</a>. See <a href="#printing">lesson 10</a>.</p>
+            <p class="todo-how"><strong>How:</strong> <a href="/yoshi-print.html">Yoshi Print Kit</a>. See <a href="#printing">lesson 11</a>.</p>
           </li>
         </ol>
 
@@ -243,9 +249,48 @@
         <button type="button" class="cta-button lesson-done">Got it</button>
       </section>
 
+      <!-- ============ 4. RESERVATIONS ============ -->
+      <section class="panel lesson reveal" id="reservations" data-lesson="reservations">
+        <p class="lesson-number">Lesson 4</p>
+        <h2>Reservations</h2>
+        <p class="lesson-why">Guests book a set time at <strong>ohanasushigrill.com/reservations</strong>. Times come from the Hours page, and each half hour only takes so many guests, so the kitchen never gets slammed by everyone booking 7pm.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Reservations">
+            <figure data-tap="60,35"><img src="/images/training/g-reserve.jpg" alt="Guest booking page: party size, day and time buttons" loading="lazy" /><figcaption>The guest taps party size, a day, then a time.</figcaption></figure>
+            <figure data-tap="50,46"><img src="/images/training/g-reserve-done.jpg" alt="Booking confirmed: Shoots, you're booked! with confirmation number, Add to calendar, See or cancel" loading="lazy" /><figcaption>"Shoots, you're booked!" with a confirmation number and a see-or-cancel link.</figcaption></figure>
+            <figure data-tap="50,98"><img src="/images/training/s-reservations.jpg" alt="Staff Reservations page: the day's bookings with Seated, Text, No-show and Cancel" loading="lazy" /><figcaption>Staff see the day's book: seat, text, no-show or cancel.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <h3>During service</h3>
+            <ol>
+              <li>Staff phones say <em>"New reservation: party of 4, Friday at 7pm, Leilani"</em> when someone books online, and <em>"Party of 4 for 7pm, Leilani, arrives in 15 minutes"</em> before they're due. A pink badge shows how many are booked tonight.</li>
+              <li>Open <a href="/reservations-admin.html">Reservations</a> (Staff home → Tonight). Today's book is at the top, by time.</li>
+              <li>When they arrive: pick the table → <strong>Seated</strong>. Didn't show 15 minutes after their time? <strong>No-show</strong>. They called to cancel? <strong>Cancel</strong>.</li>
+              <li><strong>Text them</strong> opens your messages app with their booking and their see-or-cancel link.</li>
+            </ol>
+            <h3>Taking a booking by phone</h3>
+            <ol>
+              <li>Same page → <strong>Take a booking</strong>: party, day, time (each time shows how many are already booked), name, phone.</li>
+              <li>Staff can book any party size, even into a full half hour. Use judgment.</li>
+            </ol>
+            <h3>Settings (admins)</h3>
+            <ul>
+              <li><strong>Online booking is on</strong>: the master switch. While it's off, guests see "give us a call" and the Reserve buttons stay hidden.</li>
+              <li>Largest party online (8), guests per half hour (16), last booking before the kitchen closes (1 hour), days ahead (30), notice needed (2 hours), and <strong>no-online-booking days</strong> for private events.</li>
+              <li>Turn off "confirm right away" to approve each online booking yourself; they show as <strong>To confirm</strong>.</li>
+            </ul>
+            <div class="training-tip">
+              <div data-yoshi="yoshi-mini"></div>
+              <p>Holidays and closures from the <a href="#hours">Hours</a> page are skipped automatically, so set the holiday hours before switching online booking on.</p>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
       <!-- ============ 4. DEALS ============ -->
       <section class="panel lesson reveal" id="deals" data-lesson="deals">
-        <p class="lesson-number">Lesson 4</p>
+        <p class="lesson-number">Lesson 5</p>
         <h2>Daily deals, holiday deals and posting them</h2>
         <p class="lesson-why">A deal set here shows up in the scan popup, on the home page, as a badge on its dishes, on /specials, and on its own shareable page.</p>
         <div class="lesson-body">
@@ -270,7 +315,7 @@
 
       <!-- ============ 5. HOURS ============ -->
       <section class="panel lesson reveal" id="hours" data-lesson="hours">
-        <p class="lesson-number">Lesson 5</p>
+        <p class="lesson-number">Lesson 6</p>
         <h2>Hours, holidays and Happy Hour times</h2>
         <p class="lesson-why">One page runs the "Open now · closes 1am" line everywhere, Google's hours data, the Happy Hour popups and the "We're pau for tonight, brah!" note.</p>
         <div class="lesson-body">
@@ -297,7 +342,7 @@
 
       <!-- ============ 6. MENU ============ -->
       <section class="panel lesson reveal" id="menu" data-lesson="menu">
-        <p class="lesson-number">Lesson 6</p>
+        <p class="lesson-number">Lesson 7</p>
         <h2>The Menu Editor: prices, photos, sold out</h2>
         <p class="lesson-why">The online menu is the menu guests read at the table. Keep it right.</p>
         <div class="lesson-body">
@@ -319,7 +364,7 @@
 
       <!-- ============ 7. REWARDS ============ -->
       <section class="panel lesson reveal" id="rewards" data-lesson="rewards">
-        <p class="lesson-number">Lesson 7</p>
+        <p class="lesson-number">Lesson 8</p>
         <h2>The sushi punch card</h2>
         <p class="lesson-why">10 punches = a free roll. The card is the guest's phone number; no paper card to lose.</p>
         <div class="lesson-body">
@@ -342,7 +387,7 @@
 
       <!-- ============ 8. INSTAGRAM ============ -->
       <section class="panel lesson reveal" id="instagram" data-lesson="instagram">
-        <p class="lesson-number">Lesson 8</p>
+        <p class="lesson-number">Lesson 9</p>
         <h2>"Latest on Instagram" on the home page</h2>
         <p class="lesson-why">Show up to 6 of our best posts on the home page. No passwords or Instagram setup needed.</p>
         <div class="lesson-body">
@@ -363,7 +408,7 @@
 
       <!-- ============ 9. ENTERTAINMENT ============ -->
       <section class="panel lesson reveal" id="entertainment" data-lesson="entertainment">
-        <p class="lesson-number">Lesson 9</p>
+        <p class="lesson-number">Lesson 10</p>
         <h2>DJ nights, karaoke and Island Nights</h2>
         <p class="lesson-why">Each night has its own page (Wednesday is Island Nights, Thu–Sat DJ Night, Sunday Karaoke). Guests can add a show to their calendar or share it.</p>
         <div class="lesson-body">
@@ -384,7 +429,7 @@
 
       <!-- ============ 10. PRINTING ============ -->
       <section class="panel lesson reveal" id="printing" data-lesson="printing">
-        <p class="lesson-number">Lesson 10</p>
+        <p class="lesson-number">Lesson 11</p>
         <h2>Printing: table cards and the Yoshi kit</h2>
         <p class="lesson-why">Printed things pull live info (table numbers, Happy Hour times, deals), so reprint when those change.</p>
         <div class="lesson-body">
@@ -409,7 +454,7 @@
 
       <!-- ============ 11. REPORTS ============ -->
       <section class="panel lesson reveal" id="reports" data-lesson="reports">
-        <p class="lesson-number">Lesson 11</p>
+        <p class="lesson-number">Lesson 12</p>
         <h2>The reports: what to look at once a week</h2>
         <p class="lesson-why">Ten minutes on Monday is enough. Staff phones and bots are left out of every number.</p>
         <div class="lesson-body">
@@ -438,7 +483,7 @@
 
       <!-- ============ 12. EVERYTHING ELSE ============ -->
       <section class="panel lesson reveal" id="more" data-lesson="more">
-        <p class="lesson-number">Lesson 12</p>
+        <p class="lesson-number">Lesson 13</p>
         <h2>Everything else, in one minute</h2>
         <div class="more-grid">
           <div><h3>Table ordering</h3><p><strong>Off right now</strong> (menu only). When it's turned on, guests tap "Add to order" at the table, staff phones announce "2 new items at table 12", and staff confirm it on <a href="/table-orders-admin.html">Table Orders</a>. It's a heads-up, not payment; the check is still rung up as usual.</p></div>

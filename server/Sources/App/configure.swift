@@ -36,6 +36,7 @@ func configure(_ app: Application) throws {
     CustomerUserStore.shared.configure(dataDirectory: dataDirectory)
     AnalyticsStore.shared.configure(dataDirectory: dataDirectory)
     WaitlistStore.shared.configure(dataDirectory: dataDirectory)
+    ReservationStore.shared.configure(dataDirectory: dataDirectory)
     TableOrdersStore.shared.configure(dataDirectory: dataDirectory)
     StaffingStore.shared.configure(dataDirectory: dataDirectory)
     OrderSystemStore.shared.configure(dataDirectory: dataDirectory)

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reservations — Ohana Belltown</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <p class="eyebrow">Ohana Belltown — Staff</p>
+        <h1>Reservations</h1>
+        <p>The book for each day: confirm requests, seat people, mark no-shows, and take bookings over the phone. Staff phones announce each new online booking. Guests book at <a href="/reservations" target="_blank" rel="noopener">ohanasushigrill.com/reservations</a> once online booking is switched on (Settings, at the bottom).</p>
+        <nav class="staff-tools-nav" aria-label="Staff pages"></nav>
+      </header>
+
+      <p class="status" id="res-off-banner" hidden></p>
+
+      <section class="panel">
+        <div class="res-daybar">
+          <button type="button" class="secondary" id="res-prev" aria-label="Previous day">&lsaquo;</button>
+          <input type="date" id="res-date" aria-label="Day" />
+          <button type="button" class="secondary" id="res-next" aria-label="Next day">&rsaquo;</button>
+          <button type="button" class="secondary" id="res-today">Today</button>
+        </div>
+        <h2 id="res-day-title">Today</h2>
+        <div id="res-summary" class="pill-row"></div>
+        <div id="res-list"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Take a booking</h2>
+        <p class="hint">For phone calls and walk-ups booking ahead. Staff bookings can go over the online limits (any party size, a full time slot) and are confirmed right away.</p>
+        <form id="res-add" class="res-add">
+          <label>Party <input type="number" id="add-party" min="1" max="60" value="2" required /></label>
+          <label>Day <input type="date" id="add-date" required /></label>
+          <label>Time <select id="add-time" required></select></label>
+          <label>Name <input type="text" id="add-name" maxlength="60" required /></label>
+          <label>Phone <input type="tel" id="add-phone" required /></label>
+          <label>Email <span class="hint">(optional)</span> <input type="email" id="add-email" /></label>
+          <label class="res-add-note">Note <span class="hint">(optional)</span> <input type="text" id="add-note" maxlength="200" placeholder="Birthday, high chair..." /></label>
+          <div class="cta-row"><button type="submit" class="cta-button">Book it</button><span id="add-status" class="status"></span></div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>Next two weeks</h2>
+        <div id="res-upcoming"></div>
+      </section>
+
+      <section class="panel" id="res-settings-panel">
+        <h2>Settings</h2>
+        <p class="hint" id="res-settings-who"></p>
+        <form id="res-settings" class="res-settings">
+          <label class="featured-toggle"><input type="checkbox" id="set-enabled" /> <strong>Online booking is on</strong> (guests can book at /reservations)</label>
+          <label class="featured-toggle"><input type="checkbox" id="set-autoConfirm" /> Confirm online bookings right away (off: they come in as requests for staff to confirm)</label>
+          <div class="res-settings-grid">
+            <label>Largest party online <input type="number" id="set-maxPartyOnline" min="1" max="30" /></label>
+            <label>Guests per time slot <input type="number" id="set-coversPerSlot" min="1" max="200" /></label>
+            <label>Time slots every
+              <select id="set-slotMinutes"><option value="15">15 min</option><option value="30">30 min</option><option value="60">60 min</option></select>
+            </label>
+            <label>Last booking, minutes before the kitchen closes <input type="number" id="set-lastSeatingMinutes" min="0" max="240" /></label>
+            <label>Book up to, days ahead <input type="number" id="set-maxDaysAhead" min="1" max="180" /></label>
+            <label>Online notice needed, minutes <input type="number" id="set-minNoticeMinutes" min="0" max="2880" /></label>
+          </div>
+          <h3>No online booking on these days</h3>
+          <p class="hint">Private events, buyouts, the days you'd rather keep for walk-ins. Closed days from the Hours page are already skipped.</p>
+          <div id="set-blocked"></div>
+          <button type="button" class="secondary" id="set-add-blocked">Add a date</button>
+          <div class="cta-row"><button type="submit" class="cta-button">Save settings</button><span id="set-status" class="status"></span></div>
+        </form>
+      </section>
+    </main>
+
+    <script src="/nav.js"></script>
+    <script src="../staff-auth.js"></script>
+    <script src="../reservations-admin.js"></script>
+  </body>
+</html>

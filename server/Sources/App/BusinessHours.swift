@@ -77,6 +77,9 @@ struct BusinessHoursPublic: Content {
     /// Today's day-of-week deal(s) (DailySpecialsStore), filled in by the
     /// /api/hours route.
     var todayDeals: [DailySpecial] = []
+    /// Whether guests can book a table online (ReservationSettings.enabled),
+    /// so every page can show or hide its "Reserve a table" links.
+    var reservationsEnabled: Bool = false
 }
 
 struct HoursLine: Content, Equatable {

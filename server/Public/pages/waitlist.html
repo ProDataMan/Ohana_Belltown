@@ -45,6 +45,7 @@
           <div class="nav-dropdown current">
             <button class="nav-dropdown-toggle active" type="button">Visit &#9662;</button>
             <div class="nav-dropdown-menu">
+              <a href="/reservations" data-reservations hidden>Reserve a Table</a>
               <a href="/contact">Hours &amp; Directions</a>
               <a href="/waitlist" class="active" aria-current="page">Join the Waitlist</a>
               <a href="/local">Around Belltown</a>
@@ -103,6 +104,10 @@
           <button type="submit">Join the Waitlist</button>
           <p id="waitlist-status" class="status"></p>
         </form>
+      </section>
+
+      <section class="panel" data-reservations hidden>
+        <p>Want a set time instead? <a href="/reservations"><strong>Reserve a table</strong></a>.</p>
       </section>
 
       <section class="panel">

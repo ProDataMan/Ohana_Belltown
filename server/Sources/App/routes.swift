@@ -296,6 +296,7 @@ func routes(_ app: Application) throws {
             data: BusinessHoursStore.shared.get(), specials: specials.filter { seen.insert($0).inserted }
         )
         hours.todayDeals = DailySpecialsStore.shared.publicView().today
+        hours.reservationsEnabled = ReservationStore.shared.getSettings().enabled
         return hours
     }
 
@@ -1186,6 +1187,114 @@ func routes(_ app: Application) throws {
         return try WaitlistStore.shared.active()
     }
 
+    // MARK: Reservations (Reservations.swift)
+
+    // A guest's own reservation page, from the link in their confirmation.
+    app.get("reservation", ":token") { req async throws -> Response in
+        try await serveStatic(req, file: "pages/reservation-manage.html")
+    }
+
+    app.get("api", "reservations", "config") { _ -> ReservationConfigPublic in
+        let settings = ReservationStore.shared.getSettings()
+        return ReservationConfigPublic(
+            enabled: settings.enabled, maxPartyOnline: settings.maxPartyOnline,
+            maxDaysAhead: settings.maxDaysAhead, today: BusinessHoursCalculator.dayKey(Date())
+        )
+    }
+
+    app.get("api", "reservations", "availability") { req throws -> ReservationAvailability in
+        let date = req.query[String.self, at: "date"] ?? ""
+        let party = min(max(req.query[Int.self, at: "party"] ?? 2, 1), 60)
+        let forStaff = req.query[String.self, at: "staff"] == "1" && (try? currentUser(req)) != nil
+        if !forStaff && !ReservationStore.shared.getSettings().enabled {
+            throw ReservationError.bookingOff
+        }
+        return ReservationStore.shared.availability(date: date, partySize: party, forStaff: forStaff)
+    }
+
+    app.post("api", "reservations") { req throws -> ReservationPublic in
+        let body = try req.content.decode(ReservationBookRequest.self)
+        let reservation = try ReservationStore.shared.book(body, byStaff: false)
+        ReservationEmails.send(ReservationEmails.confirmation(reservation), for: reservation, app: req.application)
+        return ReservationPublic(reservation)
+    }
+
+    app.get("api", "reservations", "manage", ":token") { req throws -> ReservationPublic in
+        ReservationPublic(try ReservationStore.shared.find(token: req.parameters.get("token") ?? ""))
+    }
+
+    app.post("api", "reservations", "manage", ":token", "cancel") { req throws -> ReservationPublic in
+        let reservation = try ReservationStore.shared.cancelByGuest(token: req.parameters.get("token") ?? "")
+        ReservationEmails.send(ReservationEmails.cancelled(reservation), for: reservation, app: req.application)
+        return ReservationPublic(reservation)
+    }
+
+    app.get("api", "reservations", "manage", ":token", "calendar.ics") { req throws -> Response in
+        let reservation = try ReservationStore.shared.find(token: req.parameters.get("token") ?? "")
+        guard let ics = ReservationEmails.calendar(reservation) else { throw Abort(.notFound) }
+        var headers = HTTPHeaders()
+        headers.add(name: .contentType, value: "text/calendar; charset=utf-8")
+        headers.add(name: .contentDisposition, value: "attachment; filename=\"ohana-reservation.ics\"")
+        return Response(status: .ok, headers: headers, body: .init(string: ics))
+    }
+
+    // Staff: one day's book, the next two weeks, alerts, and changes.
+    app.get("api", "reservations", "day") { req throws -> [Reservation] in
+        try requireStaffAccess(req)
+        return try ReservationStore.shared.list(date: req.query[String.self, at: "date"] ?? BusinessHoursCalculator.dayKey(Date()))
+    }
+
+    app.get("api", "reservations", "upcoming") { req throws -> [ReservationDaySummary] in
+        try requireStaffAccess(req)
+        return try ReservationStore.shared.upcoming(days: min(max(req.query[Int.self, at: "days"] ?? 14, 1), 60))
+    }
+
+    app.get("api", "reservations", "staff-summary") { req throws -> ReservationStaffSummary in
+        try requireStaffAccess(req)
+        return try ReservationStore.shared.staffSummary()
+    }
+
+    app.post("api", "reservations", "staff") { req throws -> Reservation in
+        try requireStaffAccess(req)
+        let body = try req.content.decode(ReservationBookRequest.self)
+        let reservation = try ReservationStore.shared.book(body, byStaff: true)
+        ReservationEmails.send(ReservationEmails.confirmation(reservation), for: reservation, app: req.application)
+        return reservation
+    }
+
+    app.post("api", "reservations", ":id", "status") { req throws -> Reservation in
+        try requireStaffAccess(req)
+        let body = try req.content.decode(ReservationStatusRequest.self)
+        var table: String? = nil
+        if body.status == "seated", let raw = body.table, !raw.isEmpty {
+            guard let key = PosMatching.tableKey(raw), TableMap.entries.contains(where: { $0.id == key }) else {
+                throw Abort(.badRequest, reason: "Pick a table from the floor map.")
+            }
+            table = key
+        }
+        let id = req.parameters.get("id") ?? ""
+        let before = try ReservationStore.shared.find(id: id)
+        let reservation = try ReservationStore.shared.setStatus(id: id, status: body.status, table: table)
+        // A request staff just approved: now tell the guest they're booked.
+        if body.status == "confirmed", before.status == "requested" {
+            ReservationEmails.send(ReservationEmails.confirmation(reservation), for: reservation, app: req.application)
+        }
+        if body.status == "cancelled", before.status != "cancelled" {
+            ReservationEmails.send(ReservationEmails.cancelled(reservation), for: reservation, app: req.application)
+        }
+        return reservation
+    }
+
+    app.get("api", "reservations", "settings") { req throws -> ReservationSettings in
+        try requireStaffAccess(req)
+        return ReservationStore.shared.getSettings()
+    }
+
+    app.put("api", "reservations", "settings") { req throws -> ReservationSettings in
+        try requireAdmin(req)
+        return try ReservationStore.shared.saveSettings(try req.content.decode(ReservationSettings.self))
+    }
+
     // Everyone who joined in the last N days (default 30, up to the 120 kept)
     // and what happened: seated, texted, removed, or nobody acted before it
     // aged off the list.
@@ -1456,6 +1565,7 @@ func routes(_ app: Application) throws {
         ("privacy", "pages/privacy.html"),
         ("terms", "pages/terms.html"),
         ("waitlist", "pages/waitlist.html"),
+        ("reservations", "pages/reservations.html"),
         ("faq", "pages/faq.html"),
         ("shop", "pages/shop.html"),
         ("gift-cards", "pages/gift-cards.html"),
@@ -1501,6 +1611,7 @@ func routes(_ app: Application) throws {
         ("instagram-admin.html", "staff/instagram-admin.html", false),
         ("yoshi-print.html", "staff/yoshi-print.html", false),
         ("training.html", "staff/training.html", false),
+        ("reservations-admin.html", "staff/reservations-admin.html", false),
         ("staff-rewards-admin.html", "staff/staff-rewards-admin.html", true),
         ("competitor-pricing-admin.html", "staff/competitor-pricing-admin.html", true),
         ("competitor-pricing-upload.html", "staff/competitor-pricing-upload.html", true),

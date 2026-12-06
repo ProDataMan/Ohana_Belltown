@@ -43,11 +43,17 @@
   const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
   async function refresh() {
-    const [waitlist, orders, feedback] = await Promise.all([
+    const [waitlist, orders, feedback, reservations] = await Promise.all([
       document.querySelector('[data-badge="waitlist"]') ? getJson('/api/waitlist') : null,
       document.querySelector('[data-badge="orders"]') ? getJson('/api/table-orders/dashboard') : null,
       document.querySelector('[data-badge="feedback"]') ? getJson('/api/feedback/unacknowledged-count') : null,
+      document.querySelector('[data-badge="reservations"]') ? getJson('/api/reservations/staff-summary') : null,
     ]);
+    if (reservations) {
+      const tonight = reservations.today.length;
+      const toConfirm = reservations.requests.length;
+      setBadge('reservations', tonight + toConfirm, [tonight ? `${tonight} tonight` : '', toConfirm ? `${toConfirm} to confirm` : ''].filter(Boolean).join(' · '));
+    }
     if (Array.isArray(waitlist)) setBadge('waitlist', waitlist.length, `${waitlist.length} waiting`);
     if (orders) {
       const count = (orders.needsEntry || []).length + (orders.readyCount || 0);
