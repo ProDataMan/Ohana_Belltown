@@ -516,6 +516,72 @@ final class RouteTests: XCTestCase {
         try app.test(.GET, "api/reservations/manage/not-a-real-token-at-all") { XCTAssertEqual($0.status, .notFound) }
     }
 
+    func testWaitlistGuestSeesTheirPlaceInLineAndCanLeave() throws {
+        let json: HTTPHeaders = ["Content-Type": "application/json"]
+        func join(_ name: String) throws -> String {
+            var token = ""
+            try app.test(.POST, "api/waitlist/join", headers: json, body: ByteBuffer(string: #"{"name":"\#(name)","phone":"2065550100","partySize":2}"#)) { res in
+                token = try XCTUnwrap(try res.content.decode(WaitlistEntry.self).token)
+            }
+            return token
+        }
+        let first = try join("Kai")
+        let second = try join("Malia")
+        try app.test(.GET, "waitlist/\(second)") { XCTAssertEqual($0.status, .ok) }
+        try app.test(.GET, "api/waitlist/guest/\(second)") { res in
+            let view = try res.content.decode(WaitlistGuestView.self)
+            XCTAssertEqual(view.position, 2)
+            XCTAssertEqual(view.state, "waiting")
+            XCTAssertNil(view.typicalWaitMinutes, "not enough history yet")
+        }
+        try app.test(.POST, "api/waitlist/guest/\(first)/leave") { res in
+            XCTAssertEqual(try res.content.decode(WaitlistGuestView.self).state, "gone")
+        }
+        try app.test(.GET, "api/waitlist/guest/\(second)") { res in
+            XCTAssertEqual(try res.content.decode(WaitlistGuestView.self).position, 1, "moves up when someone ahead leaves")
+        }
+        let id = try WaitlistStore.shared.active().first { $0.name == "Malia" }!.id
+        try WaitlistStore.shared.markNotified(id: id)
+        try app.test(.GET, "api/waitlist/guest/\(second)") { XCTAssertEqual(try $0.content.decode(WaitlistGuestView.self).state, "ready") }
+        try app.test(.GET, "api/waitlist/guest/short") { XCTAssertEqual($0.status, .notFound) }
+    }
+
+    func testLateNightTagIsSavedFromTheItemEditor() throws {
+        let (admin, _) = try makeAdminAndSecondAccount(username: "late", password: "password123", role: "employee")
+        let item = try XCTUnwrap(MenuStore.shared.get().categories.first?.items.first)
+        let body = #"{"name":"\#(item.name)","images":[],"tags":[],"featured":false,"available":true,"happyHour":false,"lateNight":true}"#
+        try app.test(.PATCH, "api/menu/items/\(item.id)", headers: ["Content-Type": "application/json", "Cookie": admin], body: ByteBuffer(string: body)) { res in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertTrue(try res.content.decode(MenuItem.self).lateNight)
+        }
+        let without = #"{"name":"\#(item.name)","images":[],"tags":[],"featured":false,"available":true,"happyHour":false}"#
+        try app.test(.PATCH, "api/menu/items/\(item.id)", headers: ["Content-Type": "application/json", "Cookie": admin], body: ByteBuffer(string: without)) { res in
+            XCTAssertTrue(try res.content.decode(MenuItem.self).lateNight, "an older editor that doesn't send it leaves it alone")
+        }
+    }
+
+    func testWeeklyReportIsForAdminsAndCoversTheDoor() throws {
+        let (admin, employee) = try makeAdminAndSecondAccount(username: "weekly", password: "password123", role: "employee")
+        try app.test(.GET, "api/reports/weekly", headers: ["Cookie": employee]) { XCTAssertEqual($0.status, .forbidden) }
+        try app.test(.GET, "api/reports/weekly", headers: ["Cookie": admin]) { res in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertTrue(try res.content.decode([String: String].self)["text"]?.contains("Waitlist:") ?? false)
+        }
+    }
+
+    func testEventPagesCarryGoogleEventData() throws {
+        let booking = try EntertainmentStore.shared.create(EntertainmentBookingRequest(
+            date: "2026-12-11", startTime: "21:00", performerName: "DJ Kai </script>", bio: "House & island beats", photos: ["/uploads/kai.jpg"]
+        ))
+        try app.test(.GET, "event/\(booking.id)") { res in
+            let html = res.body.string
+            XCTAssertTrue(html.contains(#"<script type="application/ld+json">"#))
+            XCTAssertTrue(html.contains(#""@type":"Event""#))
+            XCTAssertTrue(html.contains(#""startDate":"2026-12-11T21:00:00-08:00""#))
+            XCTAssertFalse(html.contains("DJ Kai </script>"), "can't break out of the script tag")
+        }
+    }
+
     func testWaitlistDropsEntriesOlderThanRetention() throws {
         let old = WaitlistEntry(
             id: "old", name: "Old Guest", phone: "2065550199", partySize: 2, note: nil, status: "removed",

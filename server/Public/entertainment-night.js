@@ -123,6 +123,7 @@ async function initEntertainmentNightPage() {
       return;
     }
 
+    addEventStructuredData(bookings, config);
     bookingsList.innerHTML = bookings
       .map(
         (b) => `
@@ -178,3 +179,45 @@ async function initEntertainmentNightPage() {
 }
 
 initEntertainmentNightPage();
+
+/// schema.org Event data for this night's upcoming performers, so Google
+/// can show them in event results. Mirrors SharePages.eventStructuredData.
+function addEventStructuredData(bookings, config) {
+  const events = bookings.map((b) => {
+    const [y, m, d] = b.date.split('-').map(Number);
+    const [hh, mm] = (b.startTime || '21:00').split(':').map(Number);
+    // Pacific is UTC-8 in winter, UTC-7 in summer; let the browser work out
+    // the right one for that date in Seattle.
+    const pad = (n) => String(n).padStart(2, '0');
+    const probe = new Date(Date.UTC(y, m - 1, d, 12));
+    const offset = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', timeZoneName: 'shortOffset' })
+      .formatToParts(probe).find((p) => p.type === 'timeZoneName')?.value.replace('GMT', '') || '-8';
+    const sign = offset.startsWith('+') ? '+' : '-';
+    const hours = pad(Math.abs(Number(offset.split(':')[0])));
+    const start = `${y}-${pad(m)}-${pad(d)}T${pad(hh)}:${pad(mm)}:00${sign}${hours}:00`;
+    const event = {
+      '@context': 'https://schema.org',
+      '@type': 'Event',
+      name: `${config && config.title ? `${config.title}: ` : ''}${b.performerName} at Ohana Belltown`,
+      startDate: start,
+      eventStatus: 'https://schema.org/EventScheduled',
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      isAccessibleForFree: true,
+      url: `${window.location.origin}/event/${b.id}`,
+      location: {
+        '@type': 'Place',
+        name: 'Ohana Belltown',
+        address: { '@type': 'PostalAddress', streetAddress: '2207 1st Ave', addressLocality: 'Seattle', addressRegion: 'WA', postalCode: '98121', addressCountry: 'US' },
+      },
+      performer: { '@type': 'PerformingGroup', name: b.performerName },
+    };
+    if (b.bio) event.description = b.bio;
+    if ((b.photos || []).length) event.image = [new URL(b.photos[0], window.location.origin).href];
+    return event;
+  });
+  if (!events.length) return;
+  const script = document.createElement('script');
+  script.type = 'application/ld+json';
+  script.textContent = JSON.stringify(events);
+  document.head.appendChild(script);
+}

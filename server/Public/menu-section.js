@@ -1460,7 +1460,8 @@ async function renderScanCardNotice() {
       : `You scanned the <strong>Happy Hour</strong> card. Happy Hour prices are <strong>${when}</strong>, so this is our regular menu for now.`);
     button = '<a class="cta-button scan-card-button" href="/happy-hour">View the Happy Hour menu &rarr;</a>';
   } else if (scanned === 'menu' && onPage === 'drinks' && hh.barOnly) {
-    lines.push(`<strong>The kitchen's closed</strong> for the night, but the bar's open${hh.barUntil ? ` until ${escapeHtml(hh.barUntil)}` : ''}, so here's our drinks menu.`);
+    const bites = lateNightDishes().map((i) => escapeHtml(i.name));
+    lines.push(`<strong>The kitchen's closed</strong> for the night, but the bar's open${hh.barUntil ? ` until ${escapeHtml(hh.barUntil)}` : ''}, so here's our drinks menu.${bites.length ? ` Still serving late-night bites: <strong>${bites.join(', ')}</strong>.` : ''}`);
     button = '<a class="cta-button secondary scan-card-button" href="/menu">See the food menu anyway &rarr;</a>';
   } else if (scanned === 'menu' && onPage !== 'menu') {
     lines.push(onPage === 'happy_hour' && hh.on
@@ -1614,6 +1615,15 @@ async function showYoshiNotHappyHour(visit, hh) {
   });
 }
 
+/// Dishes still served after the kitchen closes (ticked "late-night bites"
+/// in the item editor), from the full menu, sold-out ones left out.
+function lateNightDishes() {
+  const seen = new Set();
+  return ((fullMenuData && fullMenuData.categories) || [])
+    .flatMap((c) => c.items || [])
+    .filter((i) => i.lateNight && i.available !== false && !seen.has(i.name) && seen.add(i.name));
+}
+
 /// After the kitchen closes (bar still open), every QR scan lands on the
 /// drinks menu; guests who scanned the menu side of the card get Yoshi
 /// saying "Sorry brah, the kitchen's closed!", with a way to the food menu
@@ -1626,7 +1636,13 @@ async function showYoshiKitchenClosed(visit, hh) {
     line: "Sorry brah, the kitchen's closed!",
     audioUrl: '/audio/yoshi-kitchen-closed.m4a',
     pose: 'yoshi-shrug',
-    note: `No more food tonight, but the bar's open${hh.barUntil ? ` <strong>until ${escapeHtml(hh.barUntil)}</strong>` : ''}. ${onDrinks ? "Here's our drinks menu." : 'Want the drinks menu?'}`,
+    note: (() => {
+      const bites = lateNightDishes().map((i) => escapeHtml(i.name));
+      const food = bites.length
+        ? `The kitchen's done, but we've still got late-night bites: <strong>${bites.slice(0, 4).join(', ')}</strong>. And the bar's open`
+        : "No more food tonight, but the bar's open";
+      return `${food}${hh.barUntil ? ` <strong>until ${escapeHtml(hh.barUntil)}</strong>` : ''}. ${onDrinks ? "Here's our drinks menu." : 'Want the drinks menu?'}`;
+    })(),
     primary: onDrinks ? 'Shoots, show me drinks' : 'Yeah, show me drinks',
     secondary: 'See the food menu anyway',
     feature: "Yoshi: kitchen's closed",

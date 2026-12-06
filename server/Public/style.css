@@ -5308,3 +5308,78 @@ h3.scan-feature-try {
   padding: 0.55rem 0.7rem;
   color: var(--text-muted);
 }
+
+/* A guest's place in line (/waitlist/<token>, waitlist-status.js). */
+.waitlist-spot {
+  text-align: center;
+}
+
+.waitlist-spot .yoshi {
+  width: 90px;
+  margin: 0 auto;
+}
+
+.waitlist-spot-big {
+  margin: 0.4rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--pink-text);
+}
+
+.waitlist-spot[data-state="ready"] {
+  border: 3px solid var(--pink);
+  animation: staff-alert-pulse 0.8s ease-in-out 3;
+}
+
+.waitlist-spot-line {
+  font-weight: 700;
+}
+
+.waitlist-spot .cta-row {
+  justify-content: center;
+}
+
+/* Staff home "Needs you now" and the weekly report. */
+.staff-inbox h2 {
+  margin-top: 0;
+}
+
+.staff-inbox-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.staff-inbox-list a {
+  display: block;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  border: 1px solid var(--panel-border);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.staff-inbox-list .is-urgent a {
+  border-color: var(--pink);
+  background: #fdf1f6;
+}
+
+.staff-inbox-clear {
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background: #eaf7ef;
+  font-weight: 700;
+}
+
+.weekly-report {
+  margin: 0.8rem 0 0;
+  padding: 0.9rem;
+  border-radius: 12px;
+  background: #faf6ef;
+  white-space: pre-wrap;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}

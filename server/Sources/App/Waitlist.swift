@@ -14,6 +14,25 @@ struct WaitlistEntry: Codable, Content {
     /// down to the first QR scan at that table.
     var seatedTable: String?
     var seatedAt: String?
+    /// Secret for the guest's own "your place in line" page
+    /// (/waitlist/<token>). Nil on entries from before that page existed.
+    var token: String? = nil
+}
+
+/// What a guest sees on /waitlist/<token>: where they are in line and how
+/// long it usually takes, never anyone else's details.
+struct WaitlistGuestView: Content {
+    var name: String
+    var partySize: Int
+    /// waiting · ready (staff texted them) · seated · gone (removed, left,
+    /// or dropped off after 4 hours)
+    var state: String
+    /// 1 = next up. Nil once they're not waiting.
+    var position: Int?
+    var joinedAt: String
+    /// Median minutes from joining to being seated, over the last 30 days
+    /// (nil until there are at least 3 seated parties to go on).
+    var typicalWaitMinutes: Int?
 }
 
 enum WaitlistError: Error, Equatable {
@@ -73,7 +92,8 @@ final class WaitlistStore: @unchecked Sendable {
             note: note,
             status: "waiting",
             createdAt: timestamp,
-            updatedAt: timestamp
+            updatedAt: timestamp,
+            token: UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         )
         // Names and phone numbers aren't kept past the site's usual 120
         // days; pruned here since every join rewrites the file anyway.
@@ -113,6 +133,61 @@ final class WaitlistStore: @unchecked Sendable {
         return entries
             .filter { (formatter.date(from: $0.createdAt) ?? .distantPast) >= cutoff }
             .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    /// Median join-to-seated minutes over the last 30 days, if 3+ parties.
+    private func typicalWaitLocked(now: Date) -> Int? {
+        let formatter = ISO8601DateFormatter()
+        let since = now.addingTimeInterval(-30 * 86_400)
+        let waits = entries.compactMap { e -> Double? in
+            guard e.status == "seated", let joined = formatter.date(from: e.createdAt), joined >= since,
+                  let seated = e.seatedAt.flatMap(formatter.date) else { return nil }
+            let minutes = seated.timeIntervalSince(joined) / 60
+            return minutes >= 0 && minutes < 240 ? minutes : nil
+        }.sorted()
+        guard waits.count >= 3 else { return nil }
+        return Int(waits[waits.count / 2].rounded())
+    }
+
+    func guestView(token: String, now: Date = Date()) throws -> WaitlistGuestView {
+        lock.lock()
+        defer { lock.unlock() }
+        try loadIfNeeded()
+        guard token.count >= 20, let entry = entries.first(where: { $0.token == token }) else { throw WaitlistError.entryNotFound }
+        let formatter = ISO8601DateFormatter()
+        let cutoff = now.addingTimeInterval(-Self.staleAfterSeconds)
+        let stale = (formatter.date(from: entry.createdAt) ?? now) <= cutoff
+        let waitingNow = (entry.status == "waiting" || entry.status == "notified") && !stale
+        var position: Int? = nil
+        if waitingNow {
+            let line = entries.filter {
+                ($0.status == "waiting" || $0.status == "notified") && (formatter.date(from: $0.createdAt) ?? now) > cutoff
+            }.sorted { $0.createdAt < $1.createdAt }
+            position = (line.firstIndex { $0.id == entry.id } ?? 0) + 1
+        }
+        let state: String
+        switch entry.status {
+        case "seated": state = "seated"
+        case "notified" where waitingNow: state = "ready"
+        case "waiting" where waitingNow: state = "waiting"
+        default: state = "gone"
+        }
+        return WaitlistGuestView(
+            name: entry.name, partySize: entry.partySize, state: state, position: position,
+            joinedAt: entry.createdAt, typicalWaitMinutes: typicalWaitLocked(now: now)
+        )
+    }
+
+    /// The guest took themselves off the list ("left").
+    func leave(token: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        try loadIfNeeded()
+        guard token.count >= 20, let idx = entries.firstIndex(where: { $0.token == token }) else { throw WaitlistError.entryNotFound }
+        guard entries[idx].status == "waiting" || entries[idx].status == "notified" else { return }
+        entries[idx].status = "left"
+        entries[idx].updatedAt = now()
+        try persist()
     }
 
     @discardableResult

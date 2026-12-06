@@ -81,7 +81,7 @@
           <article class="res-card${done ? ' is-done' : ''}${r.status === 'requested' ? ' is-request' : ''}" data-id="${r.id}">
             <div class="res-time">${timeLabel(r.time)}</div>
             <div class="res-main">
-              <p class="res-name"><strong>${esc(r.name)}</strong> · party of ${r.partySize} <span class="pill ${pill}">${label}</span></p>
+              <p class="res-name"><strong>${esc(r.name)}</strong> · party of ${r.partySize} <span class="pill ${pill}">${label}</span>${r.priorNoShows ? ` <span class="pill pill-warning" title="Earlier reservations from this phone number they didn't show up for">⚠ ${r.priorNoShows} past no-show${r.priorNoShows === 1 ? '' : 's'}</span>` : ''}</p>
               <p class="res-meta"><a href="tel:+1${r.phone}">${phoneLabel(r.phone)}</a>${r.email ? ` · ${esc(r.email)}` : ''} · ${r.source === 'online' ? 'booked online' : 'booked by staff'}${r.table ? ` · table ${esc(r.table)}` : ''} · #${esc(r.code)}</p>
               ${r.note ? `<p class="res-note">“${esc(r.note)}”</p>` : ''}
               <div class="res-actions">${actions.join('')}</div>

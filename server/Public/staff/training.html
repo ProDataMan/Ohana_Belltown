@@ -83,6 +83,11 @@
             <p>The reservation system is built and ready, but online booking is <em>off</em> until you turn it on. Check the settings first (8 people max online, 16 guests per half hour, last booking an hour before the kitchen closes), and set the holiday hours first.</p>
             <p class="todo-how"><strong>How:</strong> <a href="/reservations-admin.html">Reservations</a> → Settings → tick <strong>Online booking is on</strong> → Save. See <a href="#reservations">lesson 4</a>.</p>
           </li>
+          <li data-todo="google-reserve">
+            <label><input type="checkbox" /> <strong>Add a "Reserve" button on Google</strong> (after switching online booking on)</label>
+            <p>Most bookings would come from Google Search and Maps. Your Google Business Profile can link straight to our booking page, free.</p>
+            <p class="todo-how"><strong>How:</strong> search "Ohana Belltown" on Google while signed in to the business account → <strong>Edit profile</strong> → look for <strong>Bookings</strong> / <strong>Reservations</strong> links (sometimes under "More") → add <code>https://www.ohanasushigrill.com/reservations</code> → Save. Google can take a few days to show it. The website already tells Google we take reservations once booking is on.</p>
+          </li>
           <li data-todo="square">
             <label><input type="checkbox" /> <strong>Take Shop and Gift Card checkout live (Square)</strong></label>
             <p>Checkout works, but it's still in Square's <em>test mode</em>: only fake cards work and no real money comes in. (Or get Echelon's written quote first if you'd rather use them; they publish no prices.)</p>
@@ -167,7 +172,7 @@
             <ol>
               <li>Go to <a href="/login">ohanasushigrill.com/login</a> and tap <strong>Staff</strong>.</li>
               <li>Sign in with your username and password, or with Google or Facebook if your account is linked.</li>
-              <li>You land on <strong>Staff home</strong> (<a href="/staff">ohanasushigrill.com/staff</a>): <strong>Tonight</strong> (waitlist, table orders, punch cards, menu) is what you need during service, with live counts. You only see the pages your account can open.</li>
+              <li>You land on <strong>Staff home</strong> (<a href="/staff">ohanasushigrill.com/staff</a>). <strong>Needs you now</strong> at the top lists everything waiting on staff (waitlist, orders, arriving reservations, requests, photo claims, feedback). <strong>Tonight</strong> (waitlist, table orders, punch cards, menu) is what you need during service, with live counts. You only see the pages your account can open.</li>
               <li>From any staff page, <strong>☰ Staff home</strong> at the top takes you back, and the other pages in the same group are right next to it. On the public website, tap ☰ → <strong>Staff ▾</strong>.</li>
               <li>A small <strong>🔔 Alerts on</strong> button sits in the corner. That phone will speak alerts out loud (waitlist, table orders). Tap it to mute.</li>
               <li><strong>iPhone:</strong> tap anywhere on the screen once after opening the site. iPhones won't talk until you do.</li>
@@ -237,8 +242,8 @@
             <h3>At the host stand, every shift</h3>
             <ol>
               <li>Log in on the host phone or tablet, open <a href="/waitlist-admin.html">Waitlist</a>, keep it plugged in with the screen on, and tap the screen once (iPhone).</li>
-              <li>When it says <em>"New party of 4 on the waitlist: Leilani"</em>, the party shows up in <strong>Current Waitlist</strong>, oldest first.</li>
-              <li>Table ready? Tap <strong>Text they're ready</strong>. Your phone's messages app opens with their number and a message; you hit send.</li>
+              <li>When it says <em>"New party of 4 on the waitlist: Leilani"</em>, the party shows up in <strong>Current Waitlist</strong>, oldest first. The guest is looking at their own page: "#2 in line", how long waits have been running, and a "Leave the waitlist" button.</li>
+              <li>Table ready? Tap <strong>Text they're ready</strong>. Your phone's messages app opens with their number and a message; you hit send. Their page switches to "Your table's ready, brah!" at the same moment.</li>
               <li>When they sit down, pick the table and tap <strong>Seated</strong>. If they left or never came, tap <strong>Remove</strong>.</li>
               <li>Every <strong>15 minutes</strong>, while anyone is still on the list, the phone reminds you: <em>"2 parties are still on the waitlist. Longest wait, 25 minutes."</em> The reminders stop once everyone is seated or removed.</li>
             </ol>
@@ -357,6 +362,7 @@
               <li>Tap a dish to change its name, price, description or tags; <strong>Save changes</strong>.</li>
               <li><strong>Sold out tonight?</strong> Tick <strong>86'd / sold out today</strong>. Guests see "Sold Out Today" and Yoshi says "Ho, sold out today, brah." Switch it back tomorrow.</li>
               <li><strong>Photos:</strong> <strong>+ Upload</strong> from your phone (big photos are shrunk automatically), or <strong>+ Google</strong> to use a guest's Google Maps photo.</li>
+              <li><strong>Served after the kitchen closes</strong>: tick it for late-night bites. After the kitchen closes, Yoshi's popup and the drinks page list them.</li>
               <li><strong>Scan pitch</strong> (the "Try our ___" line): a sentence or two. Dishes with a pitch take turns in the scan popup. Use it for the dishes you most want to sell.</li>
             </ol>
           </div>

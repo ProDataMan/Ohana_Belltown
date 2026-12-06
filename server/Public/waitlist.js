@@ -22,6 +22,13 @@ document.getElementById('waitlist-form').addEventListener('submit', async (event
       body: JSON.stringify({ name, phone, partySize, note }),
     });
     if (!response.ok) throw new Error(`Something went wrong (${response.status}). Please try again.`);
+    const entry = await response.json();
+    // Straight to their own "place in line" page (position, typical wait,
+    // "your table's ready").
+    if (entry.token) {
+      window.location.href = `/waitlist/${entry.token}`;
+      return;
+    }
     setWaitlistStatus(statusEl, "You're on the list! We'll text you when your table's ready.", false);
     // Same real-prices menu the front-door "While You Wait" QR opens (which
     // only got 2 scans in its first weeks), tagged so these visits show up

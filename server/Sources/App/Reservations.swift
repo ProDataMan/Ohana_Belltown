@@ -36,6 +36,11 @@ struct Reservation: Codable, Content, Equatable {
     var seatedAt: String?
     /// "guest" or "staff", when cancelled.
     var cancelledBy: String?
+    /// When the morning-of reminder email went out.
+    var reminderSentAt: String? = nil
+    /// Staff view only (worked out, not stored): earlier no-shows by this
+    /// phone number.
+    var priorNoShows: Int? = nil
 }
 
 struct ReservationBlockedDate: Codable, Content, Equatable {
@@ -458,6 +463,36 @@ final class ReservationStore: @unchecked Sendable {
         defer { lock.unlock() }
         try loadIfNeeded()
         return reservations.filter { $0.date == date }.sorted { ($0.time, $0.createdAt) < ($1.time, $1.createdAt) }
+            .map { r in
+                var row = r
+                let misses = reservations.filter { $0.phone == r.phone && $0.status == "noShow" && $0.date < r.date }.count
+                row.priorNoShows = misses > 0 ? misses : nil
+                return row
+            }
+    }
+
+    /// Today's confirmed reservations with an email that are due their
+    /// morning-of reminder: from 10am, at least an hour before their time,
+    /// not booked in the last 3 hours (they just got a confirmation), and
+    /// not reminded yet. Marks them reminded and returns them to send.
+    func takeDueReminders(now: Date = Date()) throws -> [Reservation] {
+        lock.lock()
+        defer { lock.unlock() }
+        try loadIfNeeded()
+        let todayKey = BusinessHoursCalculator.dayKey(now)
+        guard let tenAM = Self.moment(date: todayKey, time: "10:00"), now >= tenAM else { return [] }
+        let formatter = ISO8601DateFormatter()
+        var due: [Reservation] = []
+        for idx in reservations.indices {
+            let r = reservations[idx]
+            guard r.date == todayKey, r.status == "confirmed", r.email != nil, r.reminderSentAt == nil,
+                  let at = Self.moment(date: r.date, time: r.time), at.timeIntervalSince(now) >= 3600,
+                  let booked = formatter.date(from: r.createdAt), now.timeIntervalSince(booked) >= 3 * 3600 else { continue }
+            reservations[idx].reminderSentAt = formatter.string(from: now)
+            due.append(reservations[idx])
+        }
+        if !due.isEmpty { try persist() }
+        return due
     }
 
     func upcoming(days: Int, now: Date = Date()) throws -> [ReservationDaySummary] {
@@ -474,6 +509,14 @@ final class ReservationStore: @unchecked Sendable {
                 covers: active.reduce(0) { $0 + $1.partySize }, requests: active.filter { $0.status == "requested" }.count
             )
         }
+    }
+
+    /// Reservations for days in [fromKey, toKey) (yyyy-MM-dd), any status.
+    func between(fromKey: String, toKey: String) -> [Reservation] {
+        lock.lock()
+        defer { lock.unlock() }
+        try? loadIfNeeded()
+        return reservations.filter { $0.date >= fromKey && $0.date < toKey }
     }
 
     func staffSummary(now: Date = Date()) throws -> ReservationStaffSummary {
@@ -538,6 +581,28 @@ enum ReservationEmails {
             button: ("See or cancel your reservation", manageURL(r)),
             footer: "You're getting this because you booked a table at Ohana Belltown. Ohana Belltown, 2207 1st Ave, Seattle, WA 98121."
         )
+    }
+
+    static func reminder(_ r: Reservation) -> LoyaltyEmails.Message {
+        let time = BusinessHoursCalculator.display(r.time)
+        return LoyaltyEmails.message(
+            subject: "See you tonight at \(time), \(r.name)!",
+            heading: "See you tonight, brah!",
+            paragraphs: [
+                "Aloha \(r.name)! Just a reminder: your table for \(r.partySize) is at \(time) tonight at Ohana Belltown, 2207 1st Ave.",
+                "Plans changed? Cancel from the link below so someone else can have the table. Running late? Call (206) 956-9329.",
+            ],
+            button: ("See or cancel your reservation", manageURL(r)),
+            footer: "You're getting this because you booked a table at Ohana Belltown. Ohana Belltown, 2207 1st Ave, Seattle, WA 98121."
+        )
+    }
+
+    /// Every 15 minutes: send any morning-of reminders that are due.
+    static func scheduleReminders(_ app: Application) {
+        app.eventLoopGroup.next().scheduleRepeatedTask(initialDelay: .minutes(2), delay: .minutes(15)) { _ in
+            guard let due = try? ReservationStore.shared.takeDueReminders() else { return }
+            due.forEach { send(reminder($0), for: $0, app: app) }
+        }
     }
 
     static func cancelled(_ r: Reservation) -> LoyaltyEmails.Message {

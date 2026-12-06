@@ -235,6 +235,8 @@ struct MenuItemUpdateRequest: Content {
     /// Nil leaves the item's scan-popup pitch as it is (older editor
     /// pages don't send it); an empty string clears it.
     var scanPitch: String?
+    /// Nil leaves it as it is (older editor pages don't send it).
+    var lateNight: Bool?
 }
 
 func routes(_ app: Application) throws {
@@ -426,6 +428,7 @@ func routes(_ app: Application) throws {
             if let pitch = body.scanPitch?.trimmingCharacters(in: .whitespacesAndNewlines) {
                 item.scanPitch = pitch.isEmpty ? nil : String(pitch.prefix(300))
             }
+            if let lateNight = body.lateNight { item.lateNight = lateNight }
         }
         StaffRewardsStore.shared.awardForMenuEdit(staffId: staff.id, before: before, after: updated)
         return updated
@@ -1182,6 +1185,21 @@ func routes(_ app: Application) throws {
         )
     }
 
+    // A guest's own place in line (the link they get after joining).
+    app.get("waitlist", ":token") { req async throws -> Response in
+        try await serveStatic(req, file: "pages/waitlist-status.html")
+    }
+
+    app.get("api", "waitlist", "guest", ":token") { req throws -> WaitlistGuestView in
+        try WaitlistStore.shared.guestView(token: req.parameters.get("token") ?? "")
+    }
+
+    app.post("api", "waitlist", "guest", ":token", "leave") { req throws -> WaitlistGuestView in
+        let token = req.parameters.get("token") ?? ""
+        try WaitlistStore.shared.leave(token: token)
+        return try WaitlistStore.shared.guestView(token: token)
+    }
+
     app.get("api", "waitlist") { req throws -> [WaitlistEntry] in
         try requireStaffAccess(req)
         return try WaitlistStore.shared.active()
@@ -1298,6 +1316,13 @@ func routes(_ app: Application) throws {
     // Everyone who joined in the last N days (default 30, up to the 120 kept)
     // and what happened: seated, texted, removed, or nobody acted before it
     // aged off the list.
+    // The Monday report (WeeklyDigest), readable on Staff home by admins,
+    // since the email only goes out once Resend is fully set up.
+    app.get("api", "reports", "weekly") { req throws -> [String: String] in
+        try requireAdmin(req)
+        return ["text": try WeeklyDigest.render(now: Date())]
+    }
+
     // The home page's "Site last updated" date (see SiteUpdated).
     app.get("api", "site-updated") { _ throws -> SiteUpdatedResponse in
         guard let response = SiteUpdated.response() else { throw Abort(.notFound) }

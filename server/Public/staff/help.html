@@ -21,27 +21,49 @@
         <nav class="staff-tools-nav" aria-label="Staff pages"></nav>
       </header>
 
-      <section class="panel">
-        <h2>Jump to a section</h2>
-        <div class="section-tabs">
-          <a href="#ordering">Table Ordering</a>
-          <a href="#menu">Menu Editor</a>
-          <a href="#loyalty">Loyalty &amp; Rewards Card</a>
-          <a href="#staff-rewards">Staff Rewards</a>
-          <a href="#waitlist">Waitlist</a>
-          <a href="#events">Events &amp; Specials</a>
-          <a href="#entertainment">Entertainment</a>
-          <a href="#table-cards">Table Cards &amp; QR Codes</a>
-          <a href="#competitor-pricing">Competitor Pricing</a>
-          <a href="#shop-giftcards">Shop &amp; Gift Cards</a>
-          <a href="#analytics">Analytics</a>
-          <a href="#customer-accounts">Customer Accounts</a>
-          <a href="#staff-accounts">Staff Accounts</a>
-          <a href="#feedback">Feedback</a>
-          <a href="#alerts">Notifications &amp; Alerts</a>
-          <a href="#lights">Station Lights</a>
-          <a href="#coming-soon">Coming Soon</a>
-        </div>
+      <section class="panel help-quick">
+        <h2>Quick guide</h2>
+        <p class="hint">One line per page. Step-by-step lessons with pictures are in <a href="/training.html">Staff Training</a>; more detail for each page is further down.</p>
+        <h3>Tonight (during service)</h3>
+        <ul>
+          <li><a href="/reservations-admin.html">Reservations</a>: the day's book. Seat people at a table, text them, mark no-shows, take phone bookings. <a href="/training.html#reservations">Lesson 4</a></li>
+          <li><a href="/waitlist-admin.html">Waitlist</a>: walk-ins who joined from their phone. Text them, seat them, check Waitlist History. <a href="/training.html#waitlist">Lesson 3</a></li>
+          <li><a href="/table-orders-admin.html">Table Orders</a>: orders guests send from their table (only when table ordering is switched on). <a href="#ordering">Details</a></li>
+          <li><a href="/loyalty-admin.html">Punch Cards</a>: punch a sushi order, redeem a free roll, approve photo claims. <a href="/training.html#rewards">Lesson 8</a></li>
+          <li><a href="/edit.html">Menu Editor</a>: prices, photos, 86 a dish, late-night bites, the scan pitch. <a href="/training.html#menu">Lesson 7</a></li>
+        </ul>
+        <h3>Promote</h3>
+        <ul>
+          <li><a href="/daily-specials-admin.html">Daily Specials</a> (admins): weekly and one-day holiday deals, post links, post images. <a href="/training.html#deals">Lesson 5</a></li>
+          <li><a href="/hours-admin.html">Hours &amp; Holidays</a> (admins): opening hours, kitchen close, holiday closures. Everything else follows these. <a href="/training.html#hours">Lesson 6</a></li>
+          <li><a href="/entertainment-admin.html">Entertainment</a>: book DJ, karaoke and Island Nights performers. <a href="#entertainment">Details</a></li>
+          <li><a href="/events-admin.html">Events</a> (admins): the events calendar on /local. <a href="#events">Details</a></li>
+          <li><a href="/instagram-admin.html">Instagram Posts</a>: up to 6 posts for the home page. <a href="/training.html#instagram">Lesson 9</a></li>
+          <li><a href="/yoshi-print.html">Yoshi Print Kit</a> and <a href="/table-card.html">Table Cards</a>: stickers, table tent, window sign, QR cards. <a href="#table-cards">Details</a></li>
+        </ul>
+        <h3>Reports (admins)</h3>
+        <ul>
+          <li><a href="/analytics.html">Analytics</a>: visitors, taps, sharing, guest feedback. <a href="#analytics">Details</a></li>
+          <li><a href="/qr-insights.html">QR Insights</a> and <a href="/qr-visits.html">QR Visits</a>: table scans, popular dishes, searches, Yoshi.</li>
+          <li><a href="/pos-orders.html">POS Orders</a>: register tickets compared with the site (needs the Heartland keys).</li>
+          <li><a href="/competitor-pricing-admin.html">Competitor Pricing</a>: our prices vs. nearby restaurants. <a href="#competitor-pricing">Details</a></li>
+        </ul>
+        <h3>Store and team</h3>
+        <ul>
+          <li><a href="/swag-admin.html">Shop Orders</a> and <a href="/gift-cards-admin.html">Gift Cards</a>: online orders to fill. <a href="#shop-giftcards">Details</a></li>
+          <li><a href="/manage-users.html">Manage Users</a> (admins), <a href="/account.html">My Account</a>, <a href="/staff-rewards-admin.html">Staff Rewards</a>. <a href="#staff-accounts">Details</a></li>
+        </ul>
+      </section>
+
+      <section class="panel" id="reservations">
+        <h2>Reservations</h2>
+        <p><a href="/reservations-admin.html">/reservations-admin.html</a> runs the book. Guests book at <a href="/reservations">/reservations</a> once an admin switches online booking on (Settings at the bottom of the page). Times come from the Hours page; each half hour takes up to a set number of guests.</p>
+        <ul>
+          <li><strong>Seated</strong> (pick the table), <strong>Text them</strong> (your messages app opens with their booking and cancel link), <strong>No-show</strong>, <strong>Cancel</strong>. A "⚠ past no-shows" tag marks phone numbers that have missed before.</li>
+          <li><strong>Take a booking</strong> for phone calls: any party size, even into a full half hour.</li>
+          <li>Guests who gave an email get a confirmation, a reminder the morning of, and a cancellation email (once email is set up).</li>
+          <li>Staff phones say "New reservation: party of 4, Friday at 7pm…" and "…arrives in 15 minutes".</li>
+        </ul>
       </section>
 
       <section class="panel" id="ordering">
@@ -152,14 +174,12 @@
 
       <section class="panel" id="waitlist">
         <h2>Waitlist</h2>
-        <p>
-          <a href="/waitlist-admin.html">/waitlist-admin.html</a> shows the live walk-in
-          queue from <a href="/waitlist">/waitlist</a>. This is a waitlist, not a
-          reservation — it just lets someone put their name in before they arrive.
-        </p>
+        <p><a href="/waitlist-admin.html">/waitlist-admin.html</a> shows the live walk-in queue from <a href="/waitlist">/waitlist</a> (not a reservation, just a place in line).</p>
         <ul>
-          <li><strong>"Text they're ready"</strong> opens your own phone's messaging app with the guest's number and a ready-made message pre-filled — nothing is sent automatically, you still hit send yourself.</li>
-          <li>Entries older than 4 hours drop off the queue on their own.</li>
+          <li>After joining, the guest gets their own page showing their place in line and how long waits have been running; it switches to "Your table's ready!" when you tap <strong>Text they're ready</strong>.</li>
+          <li><strong>Text they're ready</strong> opens your phone's messages app with a ready-made message; you hit send.</li>
+          <li>Mark <strong>Seated</strong> (with the table) or <strong>Remove</strong>. Anyone left drops off after 4 hours and counts as "Nobody got to them" in <strong>Waitlist History</strong>.</li>
+          <li>Staff phones announce every new party and remind every 15 minutes while anyone's waiting.</li>
         </ul>
       </section>
 
@@ -207,7 +227,7 @@
           unique to its spot so ordering knows which table it came from.
         </p>
         <ul>
-          <li>Scanning one sends the guest to <strong>/happy-hour</strong> automatically during Happy Hour (Mon&ndash;Fri, 3&ndash;6pm) or straight to <strong>/menu</strong> otherwise, carrying the table id along.</li>
+          <li>Where a scan lands: the <strong>menu side</strong> goes to the full menu (during Happy Hour Yoshi offers the Happy Hour menu); the <strong>Happy Hour side</strong> goes to Happy Hour while it's on, the full menu otherwise. After the kitchen closes (bar still open), <strong>every</strong> card goes to the drinks menu with Yoshi's "Sorry brah, the kitchen's closed!". The table id comes along either way.</li>
           <li><strong>"While You Wait"</strong> — a separate card for the front door/host stand. Shows real prices without a table id, but deliberately does <em>not</em> unlock ordering — there'd be nowhere to deliver an order placed there.</li>
           <li><strong>"Shop Ohana Swag"</strong> — a plain QR straight to <a href="/shop">/shop</a>, not tied to any table.</li>
         </ul>
@@ -277,8 +297,10 @@
       <section class="panel" id="staff-accounts">
         <h2>Staff Accounts</h2>
         <p>
-          Named username/password logins (not a shared PIN), two roles: <strong>admin</strong>
-          and <strong>employee</strong>.
+          Named username/password logins (not a shared PIN), three roles: <strong>admin</strong>
+          (everything), <strong>employee</strong> (the Tonight pages, Entertainment, Instagram, printing, the store) and
+          <strong>Entertainment Provider</strong> (outside performers: only their own bookings). Each person only sees
+          the pages their role can open, on Staff home and in the menus.
         </p>
         <ul>
           <li><a href="/manage-users.html">/manage-users.html</a> (admin only) — create accounts, change roles, force-reset a forgotten password, deactivate/reactivate. Deactivation logs someone out immediately, even mid-session.</li>
@@ -307,6 +329,8 @@
         <ul>
           <li>A "N table orders (X new, Y ready)" badge — links to whichever table has waited longest.</li>
           <li>A "N new feedback" badge.</li>
+          <li>A "Waitlist: N parties waiting" badge, with a spoken "New party of 4 on the waitlist" and a reminder every 15 minutes while anyone's waiting.</li>
+          <li>A "Reservations: N tonight" badge, with "New reservation: party of 4, Friday at 7pm" and "…arrives in 15 minutes".</li>
           <li>A "N unreviewed menu photos" badge (admin only, Competitor Pricing).</li>
           <li><strong>Spoken alerts</strong> — your device reads out new/waiting table orders aloud (e.g. "3 new items added to order at table 84, deck"). A "🔔 Alerts on / 🔕 Alerts muted" toggle next to the badges lets you mute just the voice on your own device — the visual badges keep working either way.</li>
         </ul>
@@ -320,6 +344,8 @@
 
       <section class="panel" id="lights">
         <h2>Table-order station lights (Tuya / Feit bulbs)</h2>
+        <details>
+          <summary>Setup steps (for whoever installs the bulbs)</summary>
         <p>
           The server station and each prep station (kitchen, sushi, bar) have a smart bulb
           that flashes when a table sends an order, when it's confirmed, and when it's ready.
@@ -360,6 +386,7 @@
           notification layer only. To confirm they're wired up, check
           <code>GET /api/table-orders/lights</code> while logged in.
         </p>
+              </details>
       </section>
 
       <section class="panel" id="coming-soon">

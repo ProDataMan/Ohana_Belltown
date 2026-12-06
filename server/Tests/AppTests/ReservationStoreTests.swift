@@ -105,6 +105,26 @@ final class ReservationStoreTests: XCTestCase {
         XCTAssertEqual(summary.first?.covers, 2)
     }
 
+    func testMorningRemindersAndPastNoShows() throws {
+        var withEmail = request("Lani", phone: "2065550120", date: "2026-12-05", time: "19:00")
+        withEmail.email = "lani@example.com"
+        let r = try ReservationStore.shared.book(withEmail, byStaff: false, now: friNoon)
+        let satNine = iso.date(from: "2026-12-05T09:00:00-08:00")!
+        let satTen = iso.date(from: "2026-12-05T10:05:00-08:00")!
+        XCTAssertTrue(try ReservationStore.shared.takeDueReminders(now: satNine).isEmpty, "not before 10am")
+        XCTAssertEqual(try ReservationStore.shared.takeDueReminders(now: satTen).map(\.id), [r.id])
+        XCTAssertTrue(try ReservationStore.shared.takeDueReminders(now: satTen.addingTimeInterval(900)).isEmpty, "only once")
+        // Booked just now for tonight: the confirmation is enough.
+        var late = request("Kimo", phone: "2065550121", date: "2026-12-05", time: "20:00")
+        late.email = "kimo@example.com"
+        _ = try ReservationStore.shared.book(late, byStaff: false, now: satTen)
+        XCTAssertTrue(try ReservationStore.shared.takeDueReminders(now: satTen.addingTimeInterval(600)).isEmpty)
+
+        _ = try ReservationStore.shared.setStatus(id: r.id, status: "noShow", table: nil, now: satTen)
+        _ = try ReservationStore.shared.book(request("Lani", phone: "2065550120", date: "2026-12-12", time: "19:00"), byStaff: true, now: satTen)
+        XCTAssertEqual(try ReservationStore.shared.list(date: "2026-12-12").first?.priorNoShows, 1)
+    }
+
     func testSettingsAreChecked() {
         var bad = ReservationSettings.initial
         bad.slotMinutes = 20

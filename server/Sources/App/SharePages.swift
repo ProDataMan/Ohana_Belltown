@@ -179,6 +179,44 @@ enum SharePages {
         return calendar.date(from: DateComponents(year: day[0], month: day[1], day: day[2], hour: time[0], minute: time[1]))
     }
 
+    /// schema.org Event data for a booking, so Google can list the night in
+    /// event results ("things to do in Belltown tonight"). Free entry.
+    static func eventStructuredData(_ booking: EntertainmentBooking) -> String {
+        let iso = ISO8601DateFormatter()
+        iso.timeZone = TimeZone(identifier: "America/Los_Angeles")
+        iso.formatOptions = [.withInternetDateTime]
+        let start = eventStart(booking)
+        var event: [String: Any] = [
+            "@context": "https://schema.org",
+            "@type": "Event",
+            "name": "\(eventTitle(booking)) at Ohana Belltown",
+            "eventStatus": "https://schema.org/EventScheduled",
+            "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+            "isAccessibleForFree": true,
+            "url": absolute("/event/\(booking.id)"),
+            "location": [
+                "@type": "Place",
+                "name": "Ohana Belltown",
+                "address": [
+                    "@type": "PostalAddress", "streetAddress": "2207 1st Ave", "addressLocality": "Seattle",
+                    "addressRegion": "WA", "postalCode": "98121", "addressCountry": "US",
+                ],
+            ],
+            "performer": ["@type": "PerformingGroup", "name": booking.performerName],
+            "organizer": ["@type": "Organization", "name": "Ohana Belltown", "url": PublicBaseURL.get()],
+        ]
+        if let start {
+            event["startDate"] = iso.string(from: start)
+            event["endDate"] = iso.string(from: start.addingTimeInterval(3 * 3600))
+        }
+        if let bio = booking.bio, !bio.isEmpty { event["description"] = bio }
+        if let photo = booking.photos.first { event["image"] = [absolute(photo)] }
+        guard let data = try? JSONSerialization.data(withJSONObject: event, options: [.sortedKeys]),
+              let json = String(data: data, encoding: .utf8) else { return "" }
+        // "</" can't appear inside a <script> block.
+        return "<script type=\"application/ld+json\">\(json.replacingOccurrences(of: "</", with: "<\\/"))</script>"
+    }
+
     /// /event/<id>: a performer's night, previewed with their photo; a person
     /// opening it lands on that night's page.
     static func event(_ booking: EntertainmentBooking, query: String?) -> Response {
@@ -206,7 +244,7 @@ enum SharePages {
         <script>location.replace(\(jsonString(nightURL)));</script>
         """
         return page(
-            head: head(title: "\(title) at Ohana Belltown", description: description, image: photo, path: "/event/\(booking.id)"),
+            head: head(title: "\(title) at Ohana Belltown", description: description, image: photo, path: "/event/\(booking.id)") + eventStructuredData(booking),
             body: body
         )
     }

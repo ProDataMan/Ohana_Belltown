@@ -96,6 +96,24 @@ enum WeeklyDigest {
                 lines.append(String(format: "Sales per guest: $%.2f with a QR visit vs $%.2f without.", with, without))
             }
         }
+        // The door: waitlist and reservations.
+        let isoFormatter = ISO8601DateFormatter()
+        let joined = ((try? WaitlistStore.shared.history(days: 8, now: now)) ?? []).filter {
+            guard let at = isoFormatter.date(from: $0.createdAt) else { return false }
+            return at >= from && at < to
+        }
+        let missed = joined.filter {
+            ($0.status == "waiting" || $0.status == "notified")
+                && (isoFormatter.date(from: $0.createdAt) ?? now) < now.addingTimeInterval(-WaitlistStore.staleAfterSeconds)
+        }
+        lines.append("")
+        lines.append("Waitlist: \(joined.count) parties (\(joined.reduce(0) { $0 + $1.partySize }) guests), \(joined.filter { $0.status == "seated" }.count) seated, \(missed.count) nobody got to")
+        let fromKey = FeedbackStore.dayKey(from), toKey = FeedbackStore.dayKey(to)
+        let week = ReservationStore.shared.between(fromKey: fromKey, toKey: toKey)
+        if !week.isEmpty {
+            let came = week.filter { $0.status == "seated" }
+            lines.append("Reservations: \(week.filter { $0.status != "cancelled" }.count) parties, \(came.count) seated, \(week.filter { $0.status == "noShow" }.count) no-shows, \(week.filter { $0.status == "cancelled" }.count) cancelled")
+        }
         lines.append("")
         lines.append("Full reports: https://www.ohanasushigrill.com/analytics.html and /qr-insights.html")
         return lines.joined(separator: "\n")

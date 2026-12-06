@@ -20,7 +20,17 @@
         </div>
         <p class="admin-link"><a href="/">&larr; Back to the website</a></p>
       </header>
+      <section class="panel staff-inbox" id="staff-inbox" aria-live="polite">
+        <h2>Needs you now</h2>
+        <ul class="staff-inbox-list" id="staff-inbox-list"><li class="hint">Checking...</li></ul>
+      </section>
       <div id="staff-home-groups"></div>
+      <section class="panel" id="staff-weekly" hidden>
+        <details>
+          <summary><strong>This week's report</strong> <span class="hint">(the Monday email, readable here)</span></summary>
+          <pre class="weekly-report" id="staff-weekly-text"></pre>
+        </details>
+      </section>
     </main>
 
     <script src="/nav.js"></script>

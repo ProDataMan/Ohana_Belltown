@@ -123,6 +123,7 @@ const WAITLIST_STALE_MS = 4 * 60 * 60 * 1000;
 function waitlistOutcome(entry) {
   if (entry.status === 'seated') return 'seated';
   if (entry.status === 'removed') return 'removed';
+  if (entry.status === 'left') return 'left';
   const aged = Date.now() - new Date(entry.createdAt).getTime() > WAITLIST_STALE_MS;
   if (entry.status === 'notified') return aged ? 'texted' : 'waiting';
   return aged ? 'missed' : 'waiting';
@@ -131,6 +132,7 @@ const OUTCOME_LABELS = {
   seated: 'Seated',
   texted: 'Texted',
   removed: 'Removed',
+  left: 'Left the list',
   waiting: 'Still waiting',
   missed: 'Nobody got to them',
 };
@@ -155,7 +157,7 @@ async function loadWaitlistHistory() {
       listEl.innerHTML = '';
       return;
     }
-    const counts = { seated: 0, texted: 0, removed: 0, waiting: 0, missed: 0 };
+    const counts = { seated: 0, texted: 0, removed: 0, left: 0, waiting: 0, missed: 0 };
     let guests = 0;
     const seatedWaits = [];
     const byDay = {};
@@ -179,6 +181,7 @@ async function loadWaitlistHistory() {
       pill('Seated', counts.seated, 'pill-approved'),
       pill('Texted', counts.texted),
       pill('Removed', counts.removed),
+      counts.left ? pill('Left on their own', counts.left) : '',
       counts.waiting ? pill('Still waiting', counts.waiting) : '',
       pill('Nobody got to them', counts.missed, counts.missed ? 'pill-warning' : ''),
       averageWait != null ? pill('Average wait to be seated', `${averageWait} min`) : '',

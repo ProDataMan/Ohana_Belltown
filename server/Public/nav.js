@@ -1480,6 +1480,9 @@ window.ohanaHours = window.ohanaHours || fetch('/api/hours')
         const data = JSON.parse(script.textContent);
         if (data['@type'] !== 'Restaurant') return;
         data.openingHoursSpecification = hours.openingHoursSpecification;
+        // Tells Google we take reservations, and where (only while online
+        // booking is on).
+        data.acceptsReservations = hours.reservationsEnabled ? `${window.location.origin}/reservations` : 'False';
         script.textContent = JSON.stringify(data);
       } catch {}
     });

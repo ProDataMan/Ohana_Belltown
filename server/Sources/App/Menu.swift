@@ -62,10 +62,13 @@ struct MenuItem: Codable, Content {
     /// showScanFeaturePopup in menu-section.js). Nil for everything else.
     /// Separate from `featured`, which means "today's special" on /specials.
     var scanPitch: String?
+    /// Still served after the kitchen closes (bar snacks: fries, musubi…).
+    /// Yoshi's "kitchen's closed" popup and the drinks page list these.
+    var lateNight: Bool = false
 
     enum CodingKeys: String, CodingKey {
         case id, name, description, price, images, image, tags, featured, available, happyHour, modifiers, choiceGroups, requiresModifierSelection
-        case scanPitch
+        case scanPitch, lateNight
     }
 
     init(
@@ -124,6 +127,7 @@ struct MenuItem: Codable, Content {
         // A blank pitch from an editor means "not featured on scan".
         scanPitch = try container.decodeIfPresent(String.self, forKey: .scanPitch)
             .flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        lateNight = try container.decodeIfPresent(Bool.self, forKey: .lateNight) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -141,6 +145,7 @@ struct MenuItem: Codable, Content {
         try container.encode(choiceGroups, forKey: .choiceGroups)
         try container.encode(requiresModifierSelection, forKey: .requiresModifierSelection)
         try container.encodeIfPresent(scanPitch, forKey: .scanPitch)
+        if lateNight { try container.encode(lateNight, forKey: .lateNight) }
     }
 }
 
