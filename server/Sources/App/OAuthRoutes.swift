@@ -61,7 +61,7 @@ func registerOAuthRoutes(_ app: Application) throws {
     // Also what OAuth sign-ins land on, so both flows end up here.
     app.get("logged-in") { req -> Response in
         if (try? currentUser(req)) != nil {
-            return req.redirect(to: "/edit.html")
+            return req.redirect(to: "/staff")
         }
         if (try? currentCustomer(req)) != nil {
             return req.redirect(to: "/my-account.html")

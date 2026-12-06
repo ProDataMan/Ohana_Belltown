@@ -59,6 +59,9 @@ function revealDropdown(dropdown) {
 document.getElementById('nav-toggle')?.addEventListener('click', () => {
   fitMobileNav();
   const open = document.getElementById('site-nav')?.classList.toggle('open');
+  // On a phone, the group holding this page starts open (Menu on the menu
+  // pages, Visit on the waitlist…), the rest stay folded.
+  if (open) document.querySelector('.site-nav .nav-dropdown.current')?.classList.add('open');
   // The floating Feedback / staff alert buttons would sit over the menu.
   document.body.classList.toggle('nav-open', Boolean(open));
 });
@@ -82,6 +85,8 @@ document.querySelectorAll('.nav-dropdown-toggle').forEach((btn) => {
 // half of this fix).
 document.addEventListener('click', (event) => {
   if (event.target.closest('.nav-dropdown-toggle')) return;
+  // The ☰ button opens the current page's group itself (see above).
+  if (event.target.closest('#nav-toggle')) return;
   if (event.target.closest('.nav-dropdown-menu')) return;
   document.querySelectorAll('.nav-dropdown.open').forEach((d) => d.classList.remove('open'));
 });
@@ -134,7 +139,8 @@ window.ohanaSession = window.ohanaSession || fetch('/api/session')
       // /dont-count-this-device.html to undo).
       document.cookie = 'ohana_no_track=1; path=/; max-age=157680000; SameSite=Lax';
       makeLogoutLink('/api/auth/logout');
-      insertStaffNavDropdown();
+      insertStaffNavDropdown(session.staff.role);
+      renderStaffToolsNav(session.staff.role);
       enableSpeechPrimingForStaff();
       startStaffAlertMuteToggle();
       startStaffTableOrderAlerts();
@@ -149,42 +155,115 @@ window.ohanaSession = window.ohanaSession || fetch('/api/session')
   }
 })();
 
-// A "Staff ▾" dropdown in the public site header, shown only to a logged-in
-// staff member — same links as the .staff-tools-nav on every admin page,
-// just also reachable from the customer-facing site without knowing a URL.
-// Only public pages need this injected; admin pages already have their own
-// staff-tools-nav in the page itself.
-function insertStaffNavDropdown() {
+// Every staff page, grouped by job — the one list behind the "Staff ▾"
+// menu on the public site, the link bar at the top of each staff page, and
+// the /staff home page (staff-home.js). Each person only sees what their
+// role can open: `admin` pages are admins-only on the server too (the
+// staffPages table in routes.swift), and outside performers
+// (entertainmentProvider) only get the pages marked `provider`. `also`
+// lists other pages that belong to the same item (the editor for one dish
+// counts as the Menu Editor). Add a new staff page here and it shows up
+// everywhere.
+window.OHANA_STAFF_GROUPS = [
+  {
+    id: 'tonight',
+    label: 'Tonight',
+    blurb: 'During service',
+    pages: [
+      { href: '/waitlist-admin.html', label: 'Waitlist', desc: 'Who is waiting, text them, seat them', badge: 'waitlist' },
+      { href: '/table-orders-admin.html', label: 'Table Orders', desc: 'Orders guests sent from their table', badge: 'orders' },
+      { href: '/loyalty-admin.html', label: 'Punch Cards', desc: 'Punch, redeem a free roll, photo bonuses' },
+      { href: '/edit.html', label: 'Menu Editor', desc: "Prices, photos, 86 a dish", also: ['/edit-item.html'] },
+    ],
+  },
+  {
+    id: 'promote',
+    label: 'Promote',
+    blurb: 'Deals, hours and getting the word out',
+    pages: [
+      { href: '/daily-specials-admin.html', label: 'Daily Specials', desc: 'Weekly and holiday deals, post images', admin: true },
+      { href: '/hours-admin.html', label: 'Hours & Holidays', desc: 'Opening hours, Happy Hour, closures', admin: true },
+      { href: '/entertainment-admin.html', label: 'Entertainment', desc: 'DJ, karaoke and Island Nights bookings', provider: true },
+      { href: '/events-admin.html', label: 'Events', desc: 'Special events calendar', admin: true },
+      { href: '/instagram-admin.html', label: 'Instagram Posts', desc: 'Posts shown on the home page' },
+      { href: '/yoshi-print.html', label: 'Yoshi Print Kit', desc: 'Stickers, table tent, window sign' },
+      { href: '/table-card.html', label: 'Table Cards', desc: 'Print the QR table cards' },
+    ],
+  },
+  {
+    id: 'reports',
+    label: 'Reports',
+    blurb: 'How the site is doing',
+    pages: [
+      { href: '/analytics.html', label: 'Analytics', desc: 'Visitors, taps, sharing, feedback', admin: true, badge: 'feedback' },
+      { href: '/qr-insights.html', label: 'QR Insights', desc: 'Table scans, popular dishes, Yoshi', admin: true },
+      { href: '/qr-visits.html', label: 'QR Visits', desc: 'Each table visit, step by step', admin: true },
+      { href: '/pos-orders.html', label: 'POS Orders', desc: 'Register tickets compared with the site', admin: true },
+      { href: '/competitor-pricing-admin.html', label: 'Competitor Pricing', desc: "Our prices vs. nearby restaurants", admin: true, also: ['/competitor-pricing-upload.html', '/competitor-pricing-findings.html'] },
+    ],
+  },
+  {
+    id: 'store',
+    label: 'Store',
+    blurb: 'Online orders',
+    pages: [
+      { href: '/swag-admin.html', label: 'Shop Orders', desc: 'Merch orders to fill' },
+      { href: '/gift-cards-admin.html', label: 'Gift Cards', desc: 'Gift card orders to send' },
+    ],
+  },
+  {
+    id: 'team',
+    label: 'Team',
+    blurb: 'Learning, accounts and staff points',
+    pages: [
+      { href: '/training.html', label: 'Staff Training', desc: 'Short lessons and the owner to-do list' },
+      { href: '/help.html', label: 'Help', desc: 'How every page works', provider: true },
+      { href: '/account.html', label: 'My Account', desc: 'Password, sign-in, your details', provider: true, also: ['/change-password.html'] },
+      { href: '/staff-rewards-admin.html', label: 'Staff Rewards', desc: 'Points for keeping the site fresh', admin: true },
+      { href: '/manage-users.html', label: 'Manage Users', desc: 'Add staff, reset passwords, roles', admin: true, also: ['/create-account.html'] },
+    ],
+  },
+];
+
+/// The groups and pages this role can open (empty groups dropped).
+window.ohanaStaffGroupsFor = (role) => window.OHANA_STAFF_GROUPS
+  .map((group) => ({
+    ...group,
+    pages: group.pages.filter((page) => (role === 'entertainmentProvider' ? page.provider : role === 'admin' || !page.admin)),
+  }))
+  .filter((group) => group.pages.length);
+
+/// Which group and page the current address belongs to, if any.
+function currentStaffPage(groups) {
+  const path = window.location.pathname;
+  for (const group of groups) {
+    const page = group.pages.find((p) => p.href === path || (p.also || []).includes(path));
+    if (page) return { group, page };
+  }
+  return null;
+}
+
+function staffNavEscape(value) {
+  return String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+// The "Staff ▾" menu in the public site header, for a logged-in staff
+// member: Staff home first, then each group with its pages.
+function insertStaffNavDropdown(role) {
   const siteNav = document.getElementById('site-nav');
   if (!siteNav || document.querySelector('.staff-tools-nav') || document.querySelector('.staff-nav-dropdown')) return;
+  const groups = window.ohanaStaffGroupsFor(role);
 
   const dropdown = document.createElement('div');
   dropdown.className = 'nav-dropdown staff-nav-dropdown';
   dropdown.innerHTML = `
     <button class="nav-dropdown-toggle" type="button">Staff &#9662;</button>
-    <div class="nav-dropdown-menu">
-      <a href="/edit.html">Menu Editor</a>
-      <a href="/table-orders-admin.html">Table Orders</a>
-      <a href="/loyalty-admin.html">Loyalty</a>
-      <a href="/waitlist-admin.html">Waitlist</a>
-      <a href="/events-admin.html">Events</a>
-      <a href="/table-card.html">Table Cards</a>
-      <a href="/analytics.html">Analytics</a>
-      <a href="/qr-visits.html">QR Visits</a>
-      <a href="/qr-insights.html">QR Insights</a>
-      <a href="/pos-orders.html">POS Orders</a>
-      <a href="/hours-admin.html">Hours</a>
-      <a href="/daily-specials-admin.html">Daily Specials</a>
-      <a href="/instagram-admin.html">Instagram Posts</a>
-      <a href="/yoshi-print.html">Yoshi Print Kit</a>
-      <a href="/staff-rewards-admin.html">Staff Rewards</a>
-      <a href="/competitor-pricing-admin.html">Competitor Pricing</a>
-      <a href="/swag-admin.html">Swag</a>
-      <a href="/gift-cards-admin.html">Gift Cards</a>
-      <a href="/manage-users.html">Manage Users</a>
-      <a href="/account.html">My Account</a>
-      <a href="/training.html">Staff Training</a>
-      <a href="/help.html">Help</a>
+    <div class="nav-dropdown-menu staff-nav-menu">
+      <a href="/staff" class="staff-nav-home">Staff home</a>
+      ${groups.map((group) => `
+        <p class="nav-group-label">${staffNavEscape(group.label)}</p>
+        ${group.pages.map((page) => `<a href="${page.href}">${staffNavEscape(page.label)}</a>`).join('')}
+      `).join('')}
     </div>
   `;
   dropdown.querySelector('.nav-dropdown-toggle').addEventListener('click', () => {
@@ -202,6 +281,22 @@ function insertStaffNavDropdown() {
   } else {
     siteNav.appendChild(dropdown);
   }
+}
+
+// The link bar at the top of each staff page: back to Staff home, which
+// group you're in, and the other pages in that group (this one marked).
+function renderStaffToolsNav(role) {
+  const bar = document.querySelector('.staff-tools-nav');
+  if (!bar) return;
+  const groups = window.ohanaStaffGroupsFor(role);
+  const here = currentStaffPage(groups);
+  const siblings = here ? here.group.pages : [];
+  bar.setAttribute('aria-label', 'Staff pages');
+  bar.innerHTML = `
+    <a class="staff-tools-home" href="/staff">&#9776; Staff home</a>
+    ${here ? `<span class="staff-tools-group">${staffNavEscape(here.group.label)}</span>` : ''}
+    ${siblings.map((page) => `<a href="${page.href}"${page === here.page ? ' class="active" aria-current="page"' : ''}>${staffNavEscape(page.label)}</a>`).join('')}
+  `;
 }
 
 // Whether a staff member has muted the spoken order alerts on this device.

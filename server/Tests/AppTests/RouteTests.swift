@@ -446,6 +446,18 @@ final class RouteTests: XCTestCase {
         }
     }
 
+    func testStaffHomeIsForAnyStaffIncludingPerformers() throws {
+        try app.test(.GET, "staff") { res in
+            XCTAssertEqual(res.status, .seeOther)
+            XCTAssertEqual(res.headers.first(name: .location), "/login?next=/staff")
+        }
+        let (_, performer) = try makeAdminAndSecondAccount(username: "dj", password: "password123", role: "entertainmentProvider")
+        try app.test(.GET, "staff", headers: ["Cookie": performer]) { res in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertTrue(res.body.string.contains("staff-home.js"))
+        }
+    }
+
     func testWaitlistDropsEntriesOlderThanRetention() throws {
         let old = WaitlistEntry(
             id: "old", name: "Old Guest", phone: "2065550199", partySize: 2, note: nil, status: "removed",

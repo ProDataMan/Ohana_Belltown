@@ -250,7 +250,7 @@ struct DeviceModelCount: Content {
 private let excludedFromTopPages: Set<String> = [
     "/edit.html", "/loyalty-admin.html", "/waitlist-admin.html", "/events-admin.html", "/manage-users.html",
     "/create-account.html", "/account.html", "/change-password.html", "/login",
-    "/analytics.html",
+    "/analytics.html", "/staff",
 ]
 
 final class AnalyticsStore: @unchecked Sendable {

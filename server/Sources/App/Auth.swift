@@ -90,7 +90,7 @@ func requireStaffAccess(_ req: Request) throws -> StaffUser {
 /// they're blocked from every other adminOnly:false staff page — their own
 /// tool plus basic self-service (account/password/help).
 private let entertainmentProviderAllowedPages: Set<String> = [
-    "entertainment-admin.html", "account.html", "change-password.html", "help.html",
+    "entertainment-admin.html", "account.html", "change-password.html", "help.html", "staff-home.html",
 ]
 
 func serveStaffPage(_ req: Request, file: String, adminOnly: Bool = false) async throws -> Response {

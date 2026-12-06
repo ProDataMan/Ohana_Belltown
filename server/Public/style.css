@@ -352,9 +352,11 @@ h1 {
   margin-top: auto;
 }
 
+/* Just under the sticky site header, so it never covers the menu or the
+   Order Online button. */
 .staff-alerts-container {
   position: fixed;
-  top: 1rem;
+  top: 4.75rem;
   right: 1rem;
   z-index: 200;
   display: flex;
@@ -4838,5 +4840,166 @@ h3.scan-feature-try {
   }
   .training-progress-bar span {
     transition: none;
+  }
+}
+
+/* Grouped site menu (5 groups) and the grouped Staff menu (nav.js). */
+.nav-dropdown-toggle.active {
+  color: #ff7fbb;
+}
+
+.nav-group-label {
+  margin: 0.55rem 0.7rem 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.staff-nav-menu .staff-nav-home {
+  font-weight: 800;
+}
+
+@media (min-width: 861px) {
+  .nav-dropdown-menu {
+    white-space: nowrap;
+  }
+  .staff-nav-dropdown .staff-nav-menu {
+    left: auto;
+    right: 0;
+    width: 440px;
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+    columns: 2;
+    column-gap: 0.5rem;
+    white-space: normal;
+  }
+  .staff-nav-menu > * {
+    break-inside: avoid;
+  }
+}
+
+@media (max-width: 860px) {
+  .nav-group-label {
+    color: #a99bb8;
+  }
+}
+
+/* The link bar on each staff page: Staff home, the group, its pages. */
+.staff-tools-nav {
+  align-items: center;
+  min-height: 2.2rem;
+}
+
+.staff-tools-nav .staff-tools-home {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.staff-tools-group {
+  margin-left: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.staff-tools-group::after {
+  content: " ›";
+}
+
+/* Staff home (/staff, staff-home.js). */
+.staff-home-greeting {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.staff-home-greeting h1 {
+  margin: 0;
+}
+
+.staff-home-greeting p {
+  margin: 0.3rem 0 0;
+}
+
+.staff-group h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-top: 0;
+}
+
+.staff-group h2 .hint {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.staff-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.7rem;
+}
+
+.staff-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--panel-border);
+  background: var(--bg, #faf6ef);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.staff-tile:hover {
+  border-color: var(--pink);
+  transform: translateY(-2px);
+}
+
+.staff-tile-label {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.staff-tile-desc {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.staff-tile-badge {
+  align-self: flex-start;
+  margin-top: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--gradient-brand);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.staff-tile.needs-attention {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 2px rgba(255, 47, 143, 0.18);
+}
+
+.staff-group-tonight {
+  border-top: 4px solid var(--pink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staff-tile {
+    transition: none;
+  }
+  .staff-tile:hover {
+    transform: none;
   }
 }

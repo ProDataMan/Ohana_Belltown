@@ -1509,6 +1509,13 @@ func routes(_ app: Application) throws {
         ("gift-cards-admin.html", "staff/gift-cards-admin.html", false),
         ("help.html", "staff/help.html", false),
     ]
+    // Staff home: every staff page this person can open, grouped by job
+    // (Tonight, Promote, Reports, Store, Team), with live counts. Where
+    // staff land after logging in.
+    app.get("staff") { req in
+        try await serveStaffPage(req, file: "staff/staff-home.html")
+    }
+
     for (route, file, adminOnly) in staffPages {
         app.get(PathComponent(stringLiteral: route)) { req in
             try await serveStaffPage(req, file: file, adminOnly: adminOnly)
