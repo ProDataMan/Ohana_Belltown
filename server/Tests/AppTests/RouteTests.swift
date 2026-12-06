@@ -433,6 +433,19 @@ final class RouteTests: XCTestCase {
         }
     }
 
+    func testSiteLastUpdatedIsTheLaterOfThePublishAndTheLastMenuEdit() throws {
+        let iso = ISO8601DateFormatter()
+        let deployed = iso.date(from: "2026-12-05T20:00:00Z")!
+        XCTAssertEqual(SiteUpdated.latest(deployedAt: deployed, menuDay: "2026-11-20"), deployed)
+        XCTAssertEqual(SiteUpdated.latest(deployedAt: deployed, menuDay: "2026-12-09"), iso.date(from: "2026-12-09T12:00:00Z"))
+        XCTAssertEqual(SiteUpdated.latest(deployedAt: nil, menuDay: "not a date"), nil)
+        try app.test(.GET, "api/site-updated") { res in
+            XCTAssertEqual(res.status, .ok)
+            let updated = try XCTUnwrap(iso.date(from: try res.content.decode(SiteUpdatedResponse.self).updatedAt))
+            XCTAssertGreaterThan(updated, iso.date(from: "2026-01-01T00:00:00Z")!, "a real date, not a typed-in one")
+        }
+    }
+
     func testWaitlistDropsEntriesOlderThanRetention() throws {
         let old = WaitlistEntry(
             id: "old", name: "Old Guest", phone: "2065550199", partySize: 2, note: nil, status: "removed",

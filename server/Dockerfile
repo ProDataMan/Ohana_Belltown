@@ -21,6 +21,10 @@ COPY Resources ./Resources
 RUN mkdir -p /app/Data
 
 ENV DATA_DIR=/app/Data
+# The commit date of this build, for the home page's "Site last updated"
+# (passed in by .github/workflows/deploy-server.yml; see SiteUpdated.swift).
+ARG SITE_UPDATED_AT=""
+ENV SITE_UPDATED_AT=$SITE_UPDATED_AT
 EXPOSE 8080
 
 ENTRYPOINT ["./App"]

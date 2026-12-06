@@ -1189,6 +1189,12 @@ func routes(_ app: Application) throws {
     // Everyone who joined in the last N days (default 30, up to the 120 kept)
     // and what happened: seated, texted, removed, or nobody acted before it
     // aged off the list.
+    // The home page's "Site last updated" date (see SiteUpdated).
+    app.get("api", "site-updated") { _ throws -> SiteUpdatedResponse in
+        guard let response = SiteUpdated.response() else { throw Abort(.notFound) }
+        return response
+    }
+
     app.get("api", "waitlist", "history") { req throws -> [WaitlistEntry] in
         try requireStaffAccess(req)
         let days = min(max(req.query[Int.self, at: "days"] ?? 30, 1), WaitlistStore.retentionDays)

@@ -33,7 +33,9 @@ jobs:
 
       - name: Set image tag
         id: meta
-        run: echo "tag=${IMAGE_NAME}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "tag=${IMAGE_NAME}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "updated=$(git log -1 --format=%cI)" >> "$GITHUB_OUTPUT"
 
       - name: Build and push
         uses: docker/build-push-action@v7
@@ -41,6 +43,8 @@ jobs:
           context: ./server
           push: true
           tags: ${{ steps.meta.outputs.tag }}
+          build-args: |
+            SITE_UPDATED_AT=${{ steps.meta.outputs.updated }}
 
   deploy:
     needs: build-and-push
