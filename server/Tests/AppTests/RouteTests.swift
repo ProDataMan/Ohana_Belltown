@@ -579,7 +579,7 @@ final class RouteTests: XCTestCase {
         try app.test(.GET, "scan") { res in
             XCTAssertEqual(res.status, .seeOther)
             let location = res.headers.first(name: .location)
-            XCTAssertTrue(location == "/menu?qr=1" || location == "/happy-hour?qr=1", "unexpected redirect target: \(location ?? "nil")")
+            XCTAssertTrue(location == "/menu?qr=1" || location == "/happy-hour?qr=1" || location == "/drinks?qr=1", "unexpected redirect target: \(location ?? "nil")")
         }
     }
 
@@ -587,7 +587,7 @@ final class RouteTests: XCTestCase {
         try app.test(.GET, "scan?table=5") { res in
             XCTAssertEqual(res.status, .seeOther)
             let location = res.headers.first(name: .location)
-            XCTAssertTrue(location == "/menu?qr=1&table=5" || location == "/happy-hour?qr=1&table=5", "unexpected redirect target: \(location ?? "nil")")
+            XCTAssertTrue(location == "/menu?qr=1&table=5" || location == "/happy-hour?qr=1&table=5" || location == "/drinks?qr=1&table=5", "unexpected redirect target: \(location ?? "nil")")
         }
     }
 
@@ -597,7 +597,7 @@ final class RouteTests: XCTestCase {
         try app.test(.GET, "scan?prices=1") { res in
             XCTAssertEqual(res.status, .seeOther)
             let location = res.headers.first(name: .location)
-            XCTAssertTrue(location == "/menu?qr=1&prices=1" || location == "/happy-hour?qr=1&prices=1", "unexpected redirect target: \(location ?? "nil")")
+            XCTAssertTrue(location == "/menu?qr=1&prices=1" || location == "/happy-hour?qr=1&prices=1" || location == "/drinks?qr=1&prices=1", "unexpected redirect target: \(location ?? "nil")")
         }
     }
 
@@ -606,7 +606,7 @@ final class RouteTests: XCTestCase {
             XCTAssertEqual(res.status, .seeOther)
             let location = res.headers.first(name: .location)
             XCTAssertTrue(
-                location == "/menu?qr=1&table=5&prices=1" || location == "/happy-hour?qr=1&table=5&prices=1",
+                location == "/menu?qr=1&table=5&prices=1" || location == "/happy-hour?qr=1&table=5&prices=1" || location == "/drinks?qr=1&table=5&prices=1",
                 "unexpected redirect target: \(location ?? "nil")"
             )
         }
@@ -621,10 +621,14 @@ final class RouteTests: XCTestCase {
         XCTAssertEqual(scanLanding(isHappyHourCard: false, happyHourNow: false), "/menu")
         XCTAssertEqual(scanLanding(isHappyHourCard: true, happyHourNow: true), "/happy-hour")
         XCTAssertEqual(scanLanding(isHappyHourCard: true, happyHourNow: false), "/menu")
+        XCTAssertEqual(scanLanding(isHappyHourCard: false, happyHourNow: false, barOnly: true), "/drinks", "kitchen closed, bar open")
+        XCTAssertEqual(scanLanding(isHappyHourCard: true, happyHourNow: false, barOnly: true), "/drinks")
 
-        let happyHourPage = BusinessHoursCalculator.build(data: BusinessHoursStore.shared.get()).now.happyHourNow ? "/happy-hour" : "/menu"
+        let now = BusinessHoursCalculator.build(data: BusinessHoursStore.shared.get()).now
+        let barOnly = now.open && !now.kitchenOpen
+        let happyHourPage = barOnly ? "/drinks" : now.happyHourNow ? "/happy-hour" : "/menu"
         try app.test(.GET, "scan?table=5") { res in
-            XCTAssertEqual(res.headers.first(name: .location), "/menu?qr=1&table=5")
+            XCTAssertEqual(res.headers.first(name: .location), "\(barOnly ? "/drinks" : "/menu")?qr=1&table=5")
         }
         try app.test(.GET, "scan?table=5&hh=1") { res in
             XCTAssertEqual(res.status, .seeOther)

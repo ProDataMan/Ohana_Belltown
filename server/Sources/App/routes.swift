@@ -250,8 +250,8 @@ func routes(_ app: Application) throws {
     // menu page can show a per-item Order button tied to that table.
     app.get("scan") { req in
         let isHappyHourCard = req.query[String.self, at: "hh"] == "1"
-        let happyHourNow = BusinessHoursCalculator.build(data: BusinessHoursStore.shared.get()).now.happyHourNow
-        var target = scanLanding(isHappyHourCard: isHappyHourCard, happyHourNow: happyHourNow)
+        let now = BusinessHoursCalculator.build(data: BusinessHoursStore.shared.get()).now
+        var target = scanLanding(isHappyHourCard: isHappyHourCard, happyHourNow: now.happyHourNow, barOnly: now.open && !now.kitchenOpen)
 
         // Recorded here, not on whatever page it redirects to — this fires
         // on every real QR scan regardless of what the guest does next
@@ -263,7 +263,7 @@ func routes(_ app: Application) throws {
         if !shouldSkipAnalytics(req) {
             AnalyticsStore.shared.recordQRScan(
                 table: (scannedTable?.isEmpty ?? true) ? AnalyticsStore.genericScanLabel : scannedTable!,
-                destination: target == "/happy-hour" ? "happy-hour" : "menu"
+                destination: target == "/happy-hour" ? "happy-hour" : target == "/drinks" ? "drinks" : "menu"
             )
         }
 
@@ -2031,6 +2031,10 @@ func qrVisitDayRange(_ req: Request) throws -> (Date, Date) {
 /// Yoshi pops up there with "It's Happy Hour, brah! Do you want to see the
 /// Happy Hour menu?" (menu-section.js). Each page also links boldly to the
 /// menu of the card scanned (`card=hh`; see renderScanCardNotice).
-func scanLanding(isHappyHourCard: Bool, happyHourNow: Bool) -> String {
-    isHappyHourCard && happyHourNow ? "/happy-hour" : "/menu"
+/// Once the kitchen has closed but the bar is still open (`barOnly`), every
+/// card lands on the drinks menu, and Yoshi tells menu-card scanners
+/// "Sorry brah, the kitchen's closed!" (with a way to the food menu anyway).
+func scanLanding(isHappyHourCard: Bool, happyHourNow: Bool, barOnly: Bool = false) -> String {
+    if barOnly { return "/drinks" }
+    return isHappyHourCard && happyHourNow ? "/happy-hour" : "/menu"
 }

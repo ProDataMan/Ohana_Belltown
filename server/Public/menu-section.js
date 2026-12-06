@@ -1414,9 +1414,16 @@ function isHappyHourNow() {
 async function happyHourStatus() {
   const hours = window.ohanaHours ? await window.ohanaHours : null;
   if (hours && hours.now) {
-    return { on: hours.now.happyHourNow, label: hours.now.happyHourLabel, when: hours.happyHourSummary };
+    return {
+      on: hours.now.happyHourNow,
+      label: hours.now.happyHourLabel,
+      when: hours.happyHourSummary,
+      // The bar's open but the kitchen has stopped taking food orders.
+      barOnly: hours.now.open && !hours.now.kitchenOpen,
+      barUntil: (hours.now.label || '').replace(/^Open now\s*·\s*closes\s*/, ''),
+    };
   }
-  return { on: isHappyHourNow(), label: null, when: null };
+  return { on: isHappyHourNow(), label: null, when: null, barOnly: false, barUntil: '' };
 }
 
 /// The QR visit this tab is in (see the visit tracker in nav.js), if any.
@@ -1452,6 +1459,9 @@ async function renderScanCardNotice() {
       ? `You scanned the <strong>Happy Hour</strong> card, and <strong>Happy Hour is on now</strong>, ${until}.`
       : `You scanned the <strong>Happy Hour</strong> card. Happy Hour prices are <strong>${when}</strong>, so this is our regular menu for now.`);
     button = '<a class="cta-button scan-card-button" href="/happy-hour">View the Happy Hour menu &rarr;</a>';
+  } else if (scanned === 'menu' && onPage === 'drinks' && hh.barOnly) {
+    lines.push(`<strong>The kitchen's closed</strong> for the night, but the bar's open${hh.barUntil ? ` until ${escapeHtml(hh.barUntil)}` : ''}, so here's our drinks menu.`);
+    button = '<a class="cta-button secondary scan-card-button" href="/menu">See the food menu anyway &rarr;</a>';
   } else if (scanned === 'menu' && onPage !== 'menu') {
     lines.push(onPage === 'happy_hour' && hh.on
       ? `<strong>Happy Hour is on now</strong>, ${until}, so you're on the Happy Hour menu. You scanned the <strong>menu</strong> card:`
@@ -1604,6 +1614,30 @@ async function showYoshiNotHappyHour(visit, hh) {
   });
 }
 
+/// After the kitchen closes (bar still open), every QR scan lands on the
+/// drinks menu; guests who scanned the menu side of the card get Yoshi
+/// saying "Sorry brah, the kitchen's closed!", with a way to the food menu
+/// anyway. Once per QR visit. Returns true when sending them elsewhere.
+async function showYoshiKitchenClosed(visit, hh) {
+  const preview = yoshiPreviewRequested() === 'kitchen';
+  if (!preview && (!hh.barOnly || !visit || !['table', 'front-door'].includes(visit.source) || !firstTimeThisVisit(`ohana_yoshi_kitchen:${visit.id}`))) return false;
+  const onDrinks = window.MENU_SECTION === 'drinks';
+  const choice = await showYoshiCard({
+    line: "Sorry brah, the kitchen's closed!",
+    audioUrl: '/audio/yoshi-kitchen-closed.m4a',
+    pose: 'yoshi-shrug',
+    note: `No more food tonight, but the bar's open${hh.barUntil ? ` <strong>until ${escapeHtml(hh.barUntil)}</strong>` : ''}. ${onDrinks ? "Here's our drinks menu." : 'Want the drinks menu?'}`,
+    primary: onDrinks ? 'Shoots, show me drinks' : 'Yeah, show me drinks',
+    secondary: 'See the food menu anyway',
+    feature: "Yoshi: kitchen's closed",
+  });
+  const target = choice === 'secondary' ? '/menu' : choice === 'primary' && !onDrinks ? '/drinks' : null;
+  if (!target || target === window.location.pathname) return false;
+  trackVisit('feature-tap', { itemName: "Yoshi: kitchen's closed" });
+  window.location.href = target;
+  return true;
+}
+
 /// During Happy Hour, Yoshi cheers "It's Happy Hour, brah!" for any QR
 /// visit, once. Off the Happy Hour menu (the table side of the card lands
 /// on the full menu) he asks whether they'd like the Happy Hour menu; on it
@@ -1642,6 +1676,7 @@ async function showScanFeaturePopup() {
   if (!visit && !yoshiPreviewRequested()) return;
   const hh = await happyHourStatus();
   await showYoshiNotHappyHour(visit, hh);
+  if (await showYoshiKitchenClosed(visit, hh)) return;
   if (await showYoshiHappyHour(visit, hh)) return;
   if (!visit) return;
   let storageWorks = true;
@@ -1662,7 +1697,8 @@ async function showScanFeaturePopup() {
   // Today's deal (Musubi Monday…): once per QR visit, on whichever menu page
   // the guest sees first.
   const dealKey = `ohana_deal_shown:${visit.id}`;
-  const deal = !seen(dealKey) && todayDeals.length ? todayDeals[0] : null;
+  // (Not after the kitchen closes: no food to order.)
+  const deal = !hh.barOnly && !seen(dealKey) && todayDeals.length ? todayDeals[0] : null;
 
   // The "Try our ___" pitch: once per QR visit per menu page. The Happy Hour
   // pitches mention Happy Hour prices, so not on that page outside it.
