@@ -26,11 +26,11 @@ const NIGHT_CONFIG = {
     emptyMessage: 'Nothing booked for Tuesday right now — check back, or see the full weekly lineup.',
   },
   wednesday: {
-    title: 'Island Nights',
-    eyebrow: 'Wednesdays, 9pm',
-    tagline: 'Free live island music every Wednesday.',
-    description: 'Grab a table, order a tropical drink, and soak in the aloha.',
-    emptyMessage: "This Wednesday's performer hasn't been posted yet — follow us on Facebook/Instagram or check back soon.",
+    title: 'No Entertainment',
+    eyebrow: 'Wednesdays',
+    tagline: '',
+    description: "Nothing scheduled on Wednesdays right now — we're still open, just no live entertainment that night.",
+    emptyMessage: 'Nothing booked for Wednesday right now — check back, or see the full weekly lineup.',
   },
   thursday: {
     title: 'DJ Night',

@@ -185,7 +185,7 @@ window.OHANA_STAFF_GROUPS = [
     pages: [
       { href: '/daily-specials-admin.html', label: 'Daily Specials', desc: 'Weekly and holiday deals, post images', admin: true },
       { href: '/hours-admin.html', label: 'Hours & Holidays', desc: 'Opening hours, Happy Hour, closures', admin: true },
-      { href: '/entertainment-admin.html', label: 'Entertainment', desc: 'DJ, karaoke and Island Nights bookings', provider: true },
+      { href: '/entertainment-admin.html', label: 'Entertainment', desc: 'DJ and karaoke bookings', provider: true },
       { href: '/events-admin.html', label: 'Events', desc: 'Special events calendar', admin: true },
       { href: '/instagram-admin.html', label: 'Instagram Posts', desc: 'Posts shown on the home page' },
       { href: '/yoshi-print.html', label: 'Yoshi Print Kit', desc: 'Stickers, table tent, window sign' },

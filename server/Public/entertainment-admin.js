@@ -21,7 +21,7 @@ const NIGHT_TYPES = {
   sunday: 'Karaoke',
   monday: 'No entertainment scheduled',
   tuesday: 'No entertainment scheduled',
-  wednesday: 'Island Nights',
+  wednesday: 'No entertainment scheduled',
   thursday: 'DJ Night',
   friday: 'DJ Night',
   saturday: 'DJ Night',

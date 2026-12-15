@@ -2691,23 +2691,23 @@ final class RouteTests: XCTestCase {
 
     func testEventPreviewAndCalendarFile() throws {
         let booking = try EntertainmentStore.shared.create(EntertainmentBookingRequest(
-            date: "2026-12-02", startTime: "21:00", performerName: "Kimo & Friends", bio: "Slack key, ukulele", photos: ["/uploads/kimo.jpg"]
+            date: "2026-12-03", startTime: "21:00", performerName: "Kimo & Friends", bio: "Slack key, ukulele", photos: ["/uploads/kimo.jpg"]
         ))
         try app.test(.GET, "event/\(booking.id)") { res in
             XCTAssertEqual(res.status, .ok)
             let html = res.body.string
-            XCTAssertTrue(html.contains("Island Nights: Kimo &amp; Friends at Ohana Belltown"), "a Wednesday booking is an Island Night")
-            XCTAssertTrue(html.contains("Wednesday, December 2 at 9:00pm"))
+            XCTAssertTrue(html.contains("DJ Night: Kimo &amp; Friends at Ohana Belltown"), "a Thursday booking is a DJ Night")
+            XCTAssertTrue(html.contains("Thursday, December 3 at 9:00pm"))
             XCTAssertTrue(html.contains("/uploads/kimo.jpg"))
-            XCTAssertTrue(html.contains("/entertainment/wednesday"))
+            XCTAssertTrue(html.contains("/entertainment/thursday"))
         }
         try app.test(.GET, "event/\(booking.id)/calendar.ics") { res in
             XCTAssertEqual(res.status, .ok)
             XCTAssertEqual(res.headers.contentType?.description.hasPrefix("text/calendar"), true)
             let ics = res.body.string
-            XCTAssertTrue(ics.contains("DTSTART:20261203T050000Z"), "9pm Pacific (PST) is 5am UTC the next day")
-            XCTAssertTrue(ics.contains("DTEND:20261203T080000Z"))
-            XCTAssertTrue(ics.contains("SUMMARY:Island Nights: Kimo & Friends at Ohana Belltown"))
+            XCTAssertTrue(ics.contains("DTSTART:20261204T050000Z"), "9pm Pacific (PST) is 5am UTC the next day")
+            XCTAssertTrue(ics.contains("DTEND:20261204T080000Z"))
+            XCTAssertTrue(ics.contains("SUMMARY:DJ Night: Kimo & Friends at Ohana Belltown"))
             XCTAssertTrue(ics.contains("DESCRIPTION:Slack key\\, ukulele"), "commas are escaped in .ics text")
             XCTAssertTrue(ics.contains("\r\nEND:VCALENDAR\r\n"))
         }

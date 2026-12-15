@@ -160,7 +160,7 @@ enum SharePages {
     /// What each night is called, for an event's preview and calendar entry
     /// (matches NIGHT_CONFIG in entertainment-night.js).
     static let nightTitles = [
-        "wednesday": "Island Nights", "thursday": "DJ Night", "friday": "DJ Night",
+        "thursday": "DJ Night", "friday": "DJ Night",
         "saturday": "DJ Night", "sunday": "Karaoke",
     ]
 
