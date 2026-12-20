@@ -22,3 +22,10 @@ GitHub contents writes succeeded. No Swift tests or browser checks executed in t
 Square production, Resend verified sender, OAuth provider settings, Tuya hardware, Anthropic API, reservation activation, menu prices and promotional decisions.
 
 Keep changes on a review branch until tests pass. Do not claim a feature deployed based solely on a commit.
+
+## Customer and staff experience checkpoint
+- Staff password login now always targets /staff (mandatory password change preserved).
+- Dashboard customer website link and QR preview panel use /api/table-map, with current hours and forced Yoshi scenarios.
+- Shared CSS dark palette and nav.js appearance selector (localStorage). System preference works on pages using shared CSS; manual selector currently requires nav.js.
+- Preview menu ordering controls disabled and scan redirect preserves authenticated preview flag. Existing staff analytics exclusion reused.
+- Remaining before merge: browser test all theme surfaces, login/OAuth/password-change paths, actual QR visit initialization and repeated scans, verify preview cannot create orders or other live mutations through navigation, verify staff chrome suppression for customer view. Forced scenarios replay messages rather than simulate all business-hour rules. No tests run in this session.
