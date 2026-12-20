@@ -5414,3 +5414,8 @@ h3.scan-feature-try {
 #qr-preview-map button.floor-map-table { padding:0; cursor:pointer; }
 #qr-preview-map button:focus-visible { outline:3px solid var(--pink-text); outline-offset:3px; }
 @media (prefers-reduced-motion: reduce) { .yoshi-stage *, .yoshi-card { animation-duration: .01ms !important; } }
+
+/* Accessible selected state for staff QR preview controls. */
+#qr-preview-map button[aria-pressed="true"], #qr-preview-tabs button[aria-pressed="true"] { outline: 3px solid var(--pink-text); outline-offset: 2px; }
+.appearance-control select { color: var(--text); background: var(--panel); border: 1px solid var(--panel-border); }
+.appearance-control select:focus-visible { outline: 2px solid var(--pink-text); outline-offset: 3px; }
