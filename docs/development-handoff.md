@@ -1,0 +1,24 @@
+# Development handoff — 2026-12-20
+
+Base: main at 3e883488; default migration/react-cms was identical before work. Branch: development/autonomous-maintenance.
+
+## Completed and committed
+- README reconciliation: 6d96de5.
+- Current roadmap: 3e18556.
+- Deployment Swift test gate: 709c389.
+- Pull-request Swift test workflow: 976f934.
+
+## Validation
+GitHub contents writes succeeded. No Swift tests or browser checks executed in this session. Verify PR workflow and deployment workflow before merge. The Swift container matches the Dockerfile's build image. No production settings or data changed.
+
+## Next autonomous tasks
+1. Inspect menu templates and shared CSS; implement scoped dark theme with explicit contrast and mobile browser checks. Do not globally invert the staff UI.
+2. Audit staff tables and responsive layouts, preserving table semantics and actions.
+3. Review JSON stores for atomic writes and concurrency; document backup/restore and test failure cases.
+4. Add regression tests for reservation capacity, waitlist transitions and late-night menu routing where coverage is missing.
+5. Reconcile README and roadmap after each phase.
+
+## Blocked on owner / credentials
+Square production, Resend verified sender, OAuth provider settings, Tuya hardware, Anthropic API, reservation activation, menu prices and promotional decisions.
+
+Keep changes on a review branch until tests pass. Do not claim a feature deployed based solely on a commit.
