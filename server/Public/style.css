@@ -5419,3 +5419,17 @@ h3.scan-feature-try {
 #qr-preview-map button[aria-pressed="true"], #qr-preview-tabs button[aria-pressed="true"] { outline: 3px solid var(--pink-text); outline-offset: 2px; }
 .appearance-control select { color: var(--text); background: var(--panel); border: 1px solid var(--panel-border); }
 .appearance-control select:focus-visible { outline: 2px solid var(--pink-text); outline-offset: 3px; }
+
+/* Compact operational dashboard, scoped to staff home. */
+.staff-home .dashboard-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.staff-home .dashboard-heading h2 { margin:0; }
+.staff-home .dashboard-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:10px; }
+.staff-home .dashboard-metric { display:flex; flex-direction:column; gap:4px; padding:12px; border:1px solid var(--panel-border); border-radius:12px; background:var(--panel); color:var(--text); text-decoration:none; min-width:0; }
+.staff-home .dashboard-metric strong { font-size:2rem; line-height:1.15; font-variant-numeric:tabular-nums; }
+.staff-home .dashboard-metric small { color:var(--text-muted); }
+.staff-home .dashboard-report-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+.staff-home .dashboard-disclosure > summary, .staff-home .dashboard-tool-group > summary { cursor:pointer; font-weight:700; padding:10px 0; }
+.staff-home .dashboard-tool-group { border-top:1px solid var(--panel-border); }
+.staff-home .dashboard-metric:focus-visible, .staff-home summary:focus-visible { outline:2px solid var(--pink-text); outline-offset:3px; }
+.staff-home .weekly-report { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:480px) { .staff-home .dashboard-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .staff-home .dashboard-report-links { grid-template-columns:1fr; } }
