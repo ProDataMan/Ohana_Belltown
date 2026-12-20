@@ -5,8 +5,7 @@ function setLoginStatus(el, message, isError) {
 }
 
 function nextUrl() {
-  const params = new URLSearchParams(window.location.search);
-  return params.get('next') || '/staff';
+  return '/staff';
 }
 
 const OAUTH_ERROR_MESSAGES = {
