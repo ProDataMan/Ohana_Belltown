@@ -9,13 +9,14 @@
   panel.hidden = false;
   let selected;
   let entries;
+  let selectedButton;
   function preview() {
     if (!selected) return;
     const scenario = document.getElementById('qr-preview-scenario').value;
     const card = document.getElementById('qr-preview-card').value;
     const query = new URLSearchParams({table:selected, staffPreview:'1', prices:'1'});
     let path = '/scan';
-    if (card === 'hh') query.set('hh','1');
+    if (card === 'hh') { query.set('hh','1'); query.set('card','hh'); }
     if (scenario !== 'live') {
       query.set('yoshi', scenario);
       path = scenario === 'kitchen' ? '/drinks' : scenario === 'hh' && card === 'hh' ? '/happy-hour' : '/menu';
@@ -34,10 +35,22 @@
       button.style.top = entry.y + '%';
       button.textContent = entry.id;
       button.setAttribute('aria-label', 'Preview table ' + entry.id);
-      button.addEventListener('click', () => { selected = entry.id; preview(); });
+      button.setAttribute('aria-pressed', String(selected === entry.id));
+      button.addEventListener('click', () => {
+        selectedButton?.setAttribute('aria-pressed','false');
+        selectedButton = button;
+        button.setAttribute('aria-pressed','true');
+        selected = entry.id;
+        preview();
+      });
+      if (selected === entry.id) selectedButton = button;
       map.append(button);
     }
-    for (const button of tabs.children) button.classList.toggle('active', button.dataset.section === section);
+    for (const button of tabs.children) {
+      const active = button.dataset.section === section;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
   }
   try {
     const response = await fetch('/api/table-map');
