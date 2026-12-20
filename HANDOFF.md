@@ -39,3 +39,6 @@ Opaque UUID receipt files, no customer identifiers, issued only after callback c
 
 ## Phase 5 checkpoint
 Signed request algorithm and size validation; injected secret overload for tests; signature, tamper, wrong secret and receipt persistence tests committed. Graph support and full HTTP integration still unverified.
+
+## Phases 4–6 checkpoint — 2026-12-20
+Persistent opaque deletion receipts and no-store status endpoint; callback algorithm/size validation and signature/receipt unit tests; QR selection accessibility, happy-hour card context and appearance focus; Node VM regression tests and PR workflow. No production changes. Tests not yet verified. Receipt retention/rate limits, additional analytics/session races, full HTTP integration, supported Graph version, actual browser accessibility and server-side preview isolation remain open. Do not claim full deletion or Meta approval. Next verify CI, fix failures, then address remaining gaps.
