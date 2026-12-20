@@ -7,6 +7,9 @@ Seattle Belltown restaurant website, not the closed Issaquah location. Swift 6/V
 ## Existing capabilities
 Public menus, specials, events, loyalty punch cards, waitlist, reservations (opt-in), shop and gift cards; staff dashboard, menu/event editing, order queue, floor map, training, analytics and role-filtered tools. QR smart landing uses restaurant business hours and table IDs; Yoshi shows contextual messages and offers. Payment and email production configuration are separate from code completion.
 
+## Guest-facing policies
+- Large parties: one check per party (no split tickets), up to 5 credit cards or cash, 20% automatic gratuity, two-hour table limit extendable if still ordering and not too busy. Shown on /faq and /catering; keep both in sync. Triggering party size not yet specified by the owner.
+
 ## Latest requested behavior (review branch, unvalidated)
 - Customer/staff appearance: System, Light, Dark; persist choice across navigation; preserve readable contrast, images and accessibility. Manual control must cover login and other pages without nav.js.
 - Staff authentication: land on /staff after successful sign-in including OAuth and required password changes; retain role restrictions.

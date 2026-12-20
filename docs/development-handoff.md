@@ -53,3 +53,6 @@ Owner prioritizes compact operational dashboard over Facebook work. /staff now p
 
 ## Daily briefing checkpoint — 2026-12-20
 Admin-only /api/reports/daily and dashboard briefing, five-minute refresh, aggregate metrics from analytics, QR, POS, waitlist, loyalty and entertainment. Seven complete Pacific days vs previous seven; imported sales today/week/month and seven-day comparison labeled partial coverage. Top dish, traffic source, campaign, loyalty balances/redemptions, next booking. Existing live inbox supplies feedback. Missing: historical feedback trends, delivery duration, Happy Hour POS sales, historical punch/redemption events, complete POS coverage verification, structured per-source failure handling. Trend unit test added; CI/browser validation pending. No deployment or new credentials.
+
+## Large-party policy checkpoint — 2026-12-20
+FAQ and catering copy for the large-party policy relayed from staff (one check, up to 5 cards or cash, 20% auto gratuity, two-hour limit extendable when not busy). Added CHATGPT.md and GEMINI.md entry points so those models follow the shared contract too. Static HTML only; not browser-checked; not deployed.
