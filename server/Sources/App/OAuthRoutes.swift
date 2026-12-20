@@ -185,13 +185,21 @@ func registerOAuthRoutes(_ app: Application) throws {
         try CustomerUserStore.shared.deleteByFacebookId(facebookUserId)
         try UserStore.shared.unlinkFacebookId(facebookUserId)
 
-        let confirmationCode = UUID().uuidString
+        let confirmationCode = try DeletionReceiptStore.shared.issue()
         let res = Response(status: .ok)
         try res.content.encode(
             ["url": "\(base)/data-deletion-status?id=\(confirmationCode)", "confirmation_code": confirmationCode],
             as: .json
         )
         return res
+    }
+
+    app.get("api", "deletion-status") { req -> Response in
+        let code = req.query[String.self, at: "id"] ?? ""
+        let response = Response(status: .ok)
+        response.headers.replaceOrAdd(name: .cacheControl, value: "no-store")
+        try response.content.encode(["processed": DeletionReceiptStore.shared.contains(code)])
+        return response
     }
 
     // MARK: Customer — Apple (hidden in the UI for now, kept working underneath)
