@@ -1,3 +1,37 @@
+// Shared customer/staff appearance preference.
+(() => {
+  const key = 'ohana_appearance';
+  let preference = 'system';
+  try { preference = localStorage.getItem(key) || 'system'; } catch {}
+  if (!['system','light','dark'].includes(preference)) preference = 'system';
+  const apply = value => {
+    if (value === 'system') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = value;
+  };
+  apply(preference);
+  const mount = () => {
+    if (document.querySelector('.appearance-control')) return;
+    const label = document.createElement('label');
+    label.className = 'appearance-control';
+    label.textContent = 'Appearance ';
+    const select = document.createElement('select');
+    for (const value of ['system','light','dark']) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value[0].toUpperCase() + value.slice(1);
+      select.append(option);
+    }
+    select.value = preference;
+    select.addEventListener('change', () => {
+      apply(select.value);
+      try { localStorage.setItem(key, select.value); } catch {}
+    });
+    label.append(select);
+    (document.querySelector('footer') || document.querySelector('main') || document.body).append(label);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
 // Yoshi, our cartoon mascot (yoshi.js), loaded only on pages that show him.
 window.ohanaLoadYoshi = window.ohanaLoadYoshi || (() => {
   let loading = null;
