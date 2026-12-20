@@ -36,3 +36,6 @@ Implemented order identity redaction and linked QR visit removal before account 
 
 ## Phase 4 checkpoint
 Opaque UUID receipt files, no customer identifiers, issued only after callback cleanup; status API and accessible status text. Retention/rate limiting, additional analytics and session races remain open. No deployment.
+
+## Phase 5 checkpoint
+Signed request algorithm and size validation; injected secret overload for tests; signature, tamper, wrong secret and receipt persistence tests committed. Graph support and full HTTP integration still unverified.
