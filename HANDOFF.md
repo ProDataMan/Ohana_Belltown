@@ -30,3 +30,6 @@ Table order identity redaction, durable JSONL rewrite, linked QR visit removal a
 
 ## Phase 2 regression coverage
 Added isolated temporary-directory tests for order redaction, QR visit removal, repeat calls and persistence. CI pending; callback signature and end-to-end deletion still need coverage.
+
+## Three-phase checkpoint — 2026-12-20
+Implemented order identity redaction and linked QR visit removal before account deletion, throwing JSONL rewrite, QR snapshot to avoid lock inversion. Added isolated persistence/idempotency tests. Facebook Graph version configurable via FACEBOOK_GRAPH_VERSION (default unchanged v19.0; support not verified), consistent versioned requests and audience-aware cancellation. No scope or production changes. CI pending. Remaining: in-flight write races, other analytics, staff provenance, confirmation persistence, backup/loyalty policy, signature and integration tests, verify supported Graph version before deployment. Meta questions still require dashboard.
