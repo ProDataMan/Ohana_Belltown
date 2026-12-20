@@ -20,7 +20,7 @@ if (window.ohanaPreview) {
     event.preventDefault();
     url.searchParams.set('staffPreview','1');
     const current = new URLSearchParams(location.search);
-    for (const key of ['table','prices']) if (current.has(key)) url.searchParams.set(key,current.get(key));
+    for (const key of ['table','prices','card']) if (current.has(key)) url.searchParams.set(key,current.get(key));
     location.href = url.href;
   }, true);
 }
@@ -41,6 +41,7 @@ if (window.ohanaPreview) {
     label.className = 'appearance-control';
     label.textContent = 'Appearance ';
     const select = document.createElement('select');
+    select.setAttribute('aria-label', 'Color appearance');
     for (const value of ['system','light','dark']) {
       const option = document.createElement('option');
       option.value = value;
