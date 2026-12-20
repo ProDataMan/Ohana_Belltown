@@ -29,3 +29,6 @@ Keep changes on a review branch until tests pass. Do not claim a feature deploye
 - Shared CSS dark palette and nav.js appearance selector (localStorage). System preference works on pages using shared CSS; manual selector currently requires nav.js.
 - Preview menu ordering controls disabled and scan redirect preserves authenticated preview flag. Existing staff analytics exclusion reused.
 - Remaining before merge: browser test all theme surfaces, login/OAuth/password-change paths, actual QR visit initialization and repeated scans, verify preview cannot create orders or other live mutations through navigation, verify staff chrome suppression for customer view. Forced scenarios replay messages rather than simulate all business-hour rules. No tests run in this session.
+
+## Model-independent handoff standard
+Root AGENTS.md, CLAUDE.md, GROK.md, SPEC.md, HANDOFF.md and SKILLS.md created; latest creation commit 80f78b8. Root HANDOFF.md is the current checkpoint; this file retains history. Documentation-only phase; no runtime tests executed. Next assignment remains preview isolation and acceptance checks.
