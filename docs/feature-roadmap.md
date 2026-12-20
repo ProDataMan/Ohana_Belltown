@@ -21,7 +21,7 @@ Reviewed 2026-12-20 against README and main at 3e883488. Implementation is not p
 | Shop and gift cards | Square production credentials and webhook; physical gift card activation remains manual |
 | Customer verification, password reset, reservation and reward emails | Resend credentials and verified sending domain |
 | Google OAuth | Verify production redirect URI |
-| Facebook OAuth | App Live Mode |
+| Facebook OAuth | Restricted Dec 15; answer Meta review and verify deletion remediation |
 | Apple OAuth | Developer enrollment and credentials |
 | AI competitor photo extraction | Anthropic API key |
 | Station lights | Tuya credentials and physical devices |
@@ -48,3 +48,6 @@ These are documented settings, not a live Azure audit.
 
 ## Working agreement
 Use a feature branch and PR for changes that would otherwise trigger automatic production deployment. No live prices, policies, credentials or customer data changes without approval. Record tests actually run and remaining blockers in the handoff.
+
+## Privacy audit checkpoint — 2026-12-20
+PR #2 open; Swift server tests succeeded at prior HEAD 05d3926. Static inspection: Loyalty.swift keyed by phone; TableOrders.swift retains customerId/name/photo snapshots (90 days); QRVisits.swift retains customerId (120 days); FileSessions.swift separate session storage. No blanket phone-based deletion: shared phone ownership and financial retention need review. Corrected OAuth review draft, privacy disclosure and generic deletion status page (commits c47472c, 393f6ec, 0f72954). No deletion logic changed, no production deployment. Next: design durable idempotent deletion orchestration with account-ID-based anonymization, staff photo provenance, session invalidation, confirmation-code persistence and isolated regression tests; review backup/loyalty retention before promising full erasure. New commits not yet tested. Meta dashboard remains blocked.
