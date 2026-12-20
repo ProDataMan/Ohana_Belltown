@@ -32,3 +32,6 @@ Keep changes on a review branch until tests pass. Do not claim a feature deploye
 
 ## Model-independent handoff standard
 Root AGENTS.md, CLAUDE.md, GROK.md, SPEC.md, HANDOFF.md and SKILLS.md created; latest creation commit 80f78b8. Root HANDOFF.md is the current checkpoint; this file retains history. Documentation-only phase; no runtime tests executed. Next assignment remains preview isolation and acceptance checks.
+
+## Preview hardening checkpoint — 2026-12-20
+Feature commit 0e0fe11. Customer view opens in a separate tab with staffPreview=1; shared nav suppresses staff session UI, blocks non-read fetches, beacons and form submissions, and restricts link navigation to selected public pages. QR iframe sandbox restricts forms/popups; menu preview uses ephemeral visit metadata and avoids real cart submission, delivery and staff reveal. Authorized scan explicitly skips scan analytics; order endpoint rejects preview Referer as defense in depth, not an authorization boundary. No Swift/browser tests run. Remaining: test all navigation paths and script-driven actions, verify no storage leakage, add automated regression tests and stronger server-side preview isolation if required; validate OAuth and theme next. Do not merge until verified.
