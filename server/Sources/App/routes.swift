@@ -1321,6 +1321,14 @@ func routes(_ app: Application) throws {
     // aged off the list.
     // The Monday report (WeeklyDigest), readable on Staff home by admins,
     // since the email only goes out once Resend is fully set up.
+    app.get("api", "reports", "daily") { req throws -> Response in
+        try requireAdmin(req)
+        let response = Response(status: .ok)
+        response.headers.replaceOrAdd(name: .cacheControl, value: "no-store")
+        try response.content.encode(DailyBriefing.render(now: Date()))
+        return response
+    }
+
     app.get("api", "reports", "weekly") { req throws -> [String: String] in
         try requireAdmin(req)
         return ["text": try WeeklyDigest.render(now: Date())]
