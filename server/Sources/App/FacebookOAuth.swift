@@ -7,7 +7,10 @@ import struct Foundation.Data
 /// Hidden in the UI (see `docs/oauth-setup.md`) until FACEBOOK_OAUTH_APP_ID /
 /// FACEBOOK_OAUTH_APP_SECRET are actually configured, same as Apple.
 enum FacebookOAuth {
-    private static let graphVersion = "v19.0"
+    private static var graphVersion: String {
+        let configured = Environment.get("FACEBOOK_GRAPH_VERSION") ?? "v19.0"
+        return configured.range(of: #"^v[0-9]+\.[0-9]+$"#, options: .regularExpression) != nil ? configured : "v19.0"
+    }
 
     static func authorizationURL(state: String, redirectURI: String) throws -> String {
         guard let appId = Environment.get("FACEBOOK_OAUTH_APP_ID"), !appId.isEmpty else {
@@ -72,7 +75,7 @@ enum FacebookOAuth {
         }
         let token = try decodeFacebookJSON(TokenResponse.self, from: tokenResponse)
 
-        var userComponents = URLComponents(string: "https://graph.facebook.com/me")!
+        var userComponents = URLComponents(string: "https://graph.facebook.com/\(graphVersion)/me")!
         userComponents.queryItems = [
             URLQueryItem(name: "fields", value: "id,name,email,birthday"),
             URLQueryItem(name: "access_token", value: token.access_token),
@@ -120,7 +123,7 @@ enum FacebookOAuth {
     }
 
     private static func fetchPictureURL(userId: String, accessToken: String, client: Client) async throws -> String? {
-        var pictureComponents = URLComponents(string: "https://graph.facebook.com/\(userId)/picture")!
+        var pictureComponents = URLComponents(string: "https://graph.facebook.com/\(graphVersion)/\(userId)/picture")!
         pictureComponents.queryItems = [
             URLQueryItem(name: "type", value: "large"),
             URLQueryItem(name: "redirect", value: "false"),
