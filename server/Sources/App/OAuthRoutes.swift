@@ -140,14 +140,16 @@ func registerOAuthRoutes(_ app: Application) throws {
     }
 
     app.get("auth", "facebook", "callback") { req async -> Response in
-        guard let code = req.query[String.self, at: "code"],
-              let state = req.query[String.self, at: "state"],
+        guard let state = req.query[String.self, at: "state"],
               state == req.session.data["oauthState"],
               let parsed = parseState(state) else {
             return req.redirect(to: "/login?error=oauth_failed")
         }
         req.session.data["oauthState"] = nil
         let errorRedirect = parsed.audience == "customer" ? "/account-login?error=oauth_failed" : "/login?error=oauth_failed"
+        guard let code = req.query[String.self, at: "code"], !code.isEmpty else {
+            return req.redirect(to: errorRedirect)
+        }
         return await oauthCallbackFallback(req, errorRedirect: errorRedirect) {
             let info = try await FacebookOAuth.exchangeCodeAndFetchUser(
                 code: code, redirectURI: "\(base)/auth/facebook/callback", client: req.client
