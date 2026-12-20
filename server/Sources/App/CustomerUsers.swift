@@ -276,8 +276,12 @@ final class CustomerUserStore: @unchecked Sendable {
         guard let idx = users.firstIndex(where: { $0.id == id }) else {
             throw CustomerUserError.notFound
         }
+        let customerId = users[idx].id
+        try TableOrdersStore.shared.eraseCustomerIdentity(customerId: customerId)
+        try QRVisitStore.shared.eraseCustomerVisits(customerId: customerId)
+        let previous = users
         users.remove(at: idx)
-        try persist()
+        do { try persist() } catch { users = previous; throw error }
     }
 
     /// Backs the Facebook Data Deletion callback: permanently erases whichever
@@ -295,8 +299,12 @@ final class CustomerUserStore: @unchecked Sendable {
         guard let idx = users.firstIndex(where: { $0.facebookId == providerId }) else {
             return false
         }
+        let customerId = users[idx].id
+        try TableOrdersStore.shared.eraseCustomerIdentity(customerId: customerId)
+        try QRVisitStore.shared.eraseCustomerVisits(customerId: customerId)
+        let previous = users
         users.remove(at: idx)
-        try persist()
+        do { try persist() } catch { users = previous; throw error }
         return true
     }
 
