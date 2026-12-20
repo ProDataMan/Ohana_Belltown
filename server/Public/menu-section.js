@@ -20,6 +20,7 @@ let googlePhotosCache = null;
 let activeTagFilter = null;
 // Set once the logged-in-staff check resolves — staff previewing their own
 // edits need to see prices too, same as the Edit links they already get.
+const isQRPreview = new URLSearchParams(location.search).get('staffPreview') === '1';
 let staffLoggedIn = false;
 
 function escapeHtml(value) {
@@ -37,6 +38,7 @@ function escapeHtml(value) {
 /// to carry the query param — cleared automatically when the tab closes.
 function getTableId() {
   const fromQuery = new URLSearchParams(window.location.search).get('table');
+  if (isQRPreview) return fromQuery;
   if (fromQuery) {
     sessionStorage.setItem('ohana_table_id', fromQuery);
     return fromQuery;
@@ -706,7 +708,7 @@ function renderMenu(data) {
   // orderSystemPhase — see checkOrderSystemPhase() — so during the
   // menu-only/ready-to-order rollout phases nobody can order regardless of
   // how they got here; prices still show off tableId alone (unaffected).
-  const canOrder = orderSystemPhase === 'fullOrdering' && (Boolean(tableId) || customerLoggedIn);
+  const canOrder = !isQRPreview && orderSystemPhase === 'fullOrdering' && (Boolean(tableId) || customerLoggedIn);
   const activeOrders = canOrder ? getActiveOrders() : {};
   const pendingCart = canOrder ? getPendingCart() : {};
 
@@ -986,7 +988,7 @@ async function openItemModal(index) {
   // groups, same as prices above — a scanned table, a logged-in customer,
   // or a logged-in staff member previewing the menu. Also gated on
   // orderSystemPhase, same reasoning as the main list render above.
-  const canOrder = orderSystemPhase === 'fullOrdering' && (Boolean(tableId) || customerLoggedIn);
+  const canOrder = !isQRPreview && orderSystemPhase === 'fullOrdering' && (Boolean(tableId) || customerLoggedIn);
   const canSeeExtras = canOrder || staffLoggedIn;
 
   const modifiersEl = modal.querySelector('.item-modal-modifiers');
@@ -1650,7 +1652,7 @@ async function showYoshiKitchenClosed(visit, hh) {
   const target = choice === 'secondary' ? '/menu' : choice === 'primary' && !onDrinks ? '/drinks' : null;
   if (!target || target === window.location.pathname) return false;
   trackVisit('feature-tap', { itemName: "Yoshi: kitchen's closed" });
-  window.location.href = target;
+  window.location.href = isQRPreview ? target + '?staffPreview=1&prices=1' : target;
   return true;
 }
 
@@ -1677,7 +1679,7 @@ async function showYoshiHappyHour(visit, hh) {
   });
   if (onHappyHour || choice !== 'primary') return false;
   trackVisit('feature-tap', { itemName: "Yoshi: it's Happy Hour" });
-  window.location.href = '/happy-hour';
+  window.location.href = isQRPreview ? '/happy-hour?staffPreview=1&prices=1' : '/happy-hour';
   return true;
 }
 
@@ -1691,6 +1693,13 @@ async function showScanFeaturePopup() {
   const visit = currentQrVisit();
   if (!visit && !yoshiPreviewRequested()) return;
   const hh = await happyHourStatus();
+  if (isQRPreview && yoshiPreviewRequested()) {
+    const scenario = yoshiPreviewRequested();
+    if (scenario === 'preview') await showYoshiNotHappyHour(null, {...hh, on:false});
+    if (scenario === 'kitchen') await showYoshiKitchenClosed(null, {...hh, barOnly:true});
+    if (scenario === 'hh') await showYoshiHappyHour(null, {...hh, on:true});
+    return;
+  }
   await showYoshiNotHappyHour(visit, hh);
   if (await showYoshiKitchenClosed(visit, hh)) return;
   if (await showYoshiHappyHour(visit, hh)) return;
