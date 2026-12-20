@@ -18,3 +18,6 @@ Date / branch / base and last verified commit / PR; completed changes; decisions
 
 ## Preview hardening checkpoint — 2026-12-20
 Feature commit 0e0fe11. Customer view opens in a separate tab with staffPreview=1; shared nav suppresses staff session UI, blocks non-read fetches, beacons and form submissions, and restricts link navigation to selected public pages. QR iframe sandbox restricts forms/popups; menu preview uses ephemeral visit metadata and avoids real cart submission, delivery and staff reveal. Authorized scan explicitly skips scan analytics; order endpoint rejects preview Referer as defense in depth, not an authorization boundary. No Swift/browser tests run. Remaining: test all navigation paths and script-driven actions, verify no storage leakage, add automated regression tests and stronger server-side preview isolation if required; validate OAuth and theme next. Do not merge until verified.
+
+## Facebook review priority — 2026-12-20
+Meta restriction notice dated Dec 15 for unanswered App Review questions. See docs/facebook-review-remediation.md. Static audit found deletion claims exceed inspected customer-record removal; audit dependent stores and Graph version, prepare accurate evidence, await actual dashboard questions. No production changes or tests. Do not submit or change scopes without owner approval.
