@@ -18,67 +18,39 @@
   }
 
   const groups = window.ohanaStaffGroupsFor(staff.role);
-  document.getElementById('staff-home-groups').innerHTML = groups.map((group) => `
-    <section class="panel staff-group staff-group-${group.id}">
-      <h2>${esc(group.label)} <span class="hint">${esc(group.blurb)}</span></h2>
-      <div class="staff-tiles">
-        ${group.pages.map((page) => `
-          <a class="staff-tile" href="${page.href}">
-            <span class="staff-tile-label">${esc(page.label)}</span>
-            <span class="staff-tile-desc">${esc(page.desc || '')}</span>
-            ${page.badge ? `<span class="staff-tile-badge" data-badge="${page.badge}" hidden></span>` : ''}
-          </a>
-        `).join('')}
-      </div>
-    </section>
-  `).join('');
-
-  const setBadge = (name, count, text) => {
-    document.querySelectorAll(`[data-badge="${name}"]`).forEach((el) => {
-      el.hidden = !count;
-      el.textContent = text;
-      el.closest('.staff-tile').classList.toggle('needs-attention', Boolean(count));
-    });
-  };
-  const getJson = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-
-  async function refresh() {
-    const [waitlist, orders, feedback, reservations] = await Promise.all([
-      document.querySelector('[data-badge="waitlist"]') ? getJson('/api/waitlist') : null,
-      document.querySelector('[data-badge="orders"]') ? getJson('/api/table-orders/dashboard') : null,
-      document.querySelector('[data-badge="feedback"]') ? getJson('/api/feedback/unacknowledged-count') : null,
-      document.querySelector('[data-badge="reservations"]') ? getJson('/api/reservations/staff-summary') : null,
-    ]);
-    if (reservations) {
-      const tonight = reservations.today.length;
-      const toConfirm = reservations.requests.length;
-      setBadge('reservations', tonight + toConfirm, [tonight ? `${tonight} tonight` : '', toConfirm ? `${toConfirm} to confirm` : ''].filter(Boolean).join(' · '));
-    }
-    if (Array.isArray(waitlist)) setBadge('waitlist', waitlist.length, `${waitlist.length} waiting`);
-    if (orders) {
-      const count = (orders.needsEntry || []).length + (orders.readyCount || 0);
-      setBadge('orders', count, `${count} to handle`);
-    }
-    if (feedback) setBadge('feedback', feedback.count, `${feedback.count} new feedback`);
-  }
-  refresh();
-  setInterval(refresh, 30000);
-
+  const pages = groups.flatMap(g => g.pages);
+  const can = href => pages.some(p => p.href === href);
+  const reportPages = groups.find(g => g.id === 'reports')?.pages || [];
+  const primary = ['/analytics.html','/qr-insights.html','/pos-orders.html'];
+  const tile = p => `<a class="staff-tile" href="${p.href}"><span class="staff-tile-label">${esc(p.label)}</span><span class="staff-tile-desc">${esc(p.desc || '')}</span></a>`;
+  document.getElementById('dashboard-report-links').innerHTML = primary.map(h => reportPages.find(p => p.href === h)).filter(Boolean).map(tile).join('');
+  document.getElementById('dashboard-reports').hidden = !reportPages.length;
+  document.getElementById('staff-home-groups').innerHTML = groups.map(g => `<details class="dashboard-tool-group"><summary>${esc(g.label)}</summary><div class="staff-tiles">${g.pages.map(tile).join('')}</div></details>`).join('');
+  const getJson = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
+  const metric = (href, label, value, detail) => can(href) ? `<a class="dashboard-metric" href="${href}"><span>${esc(label)}</span><strong>${esc(value ?? '—')}</strong><small>${esc(detail)}</small></a>` : '';
+  let refreshing = false;
   // "Needs you now": everything waiting on staff in one list, most urgent
   // first, each linking to where it gets handled.
-  const can = (href) => groups.some((g) => g.pages.some((p) => p.href === href));
   async function refreshInbox() {
-    const [waitlist, reservations, orders, feedback, bonus] = await Promise.all([
+    if (refreshing) return;
+    refreshing = true;
+    try {
+    const [waitlist, reservations, orders, feedback, bonus, hours] = await Promise.all([
       can('/waitlist-admin.html') ? getJson('/api/waitlist') : null,
       can('/reservations-admin.html') ? getJson('/api/reservations/staff-summary') : null,
       can('/table-orders-admin.html') ? getJson('/api/table-orders/dashboard') : null,
       can('/analytics.html') ? getJson('/api/feedback/unacknowledged-count') : null,
       can('/loyalty-admin.html') ? getJson('/api/loyalty/bonus-requests') : null,
+      getJson('/api/hours'),
     ]);
+    const unavailable = [ [can('/waitlist-admin.html'),waitlist], [can('/reservations-admin.html'),reservations], [can('/table-orders-admin.html'),orders], [can('/analytics.html'),feedback], [can('/loyalty-admin.html'),bonus] ].some(([allowed,data]) => allowed && data == null);
+    document.getElementById('dashboard-hours').textContent = hours?.now ? [hours.now.label,hours.now.kitchenLabel,hours.now.happyHourLabel].filter(Boolean).join(' · ') : 'Restaurant hours unavailable';
+    document.getElementById('dashboard-metrics').innerHTML = [metric('/waitlist-admin.html','Waiting',Array.isArray(waitlist)?waitlist.length:null,'Parties'),metric('/reservations-admin.html','Reservations',reservations?.today?.length,'Today'),metric('/table-orders-admin.html','Orders to handle',orders ? (orders.needsEntry || []).length + (orders.readyCount || 0):null,'Table service'),metric('/analytics.html','Guest feedback',feedback?.count,'New')].join('');
+    document.getElementById('dashboard-updated').textContent = (unavailable ? 'Some data unavailable · ' : 'Checked · ') + new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
     const items = [];
     const minutesSince = (iso) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
     if (Array.isArray(waitlist) && waitlist.length) {
-      items.push({ urgent: true, href: '/waitlist-admin.html', text: `<strong>${waitlist.length} on the waitlist</strong>, longest waiting ${minutesSince(waitlist[0].createdAt)} min` });
+      items.push({ urgent: true, href: '/waitlist-admin.html', text: `<strong>${waitlist.length} on the waitlist</strong>, longest waiting ${Math.max(...waitlist.map(w=>minutesSince(w.createdAt)).filter(Number.isFinite),0)} min` });
     }
     if (orders) {
       const count = (orders.needsEntry || []).length + (orders.readyCount || 0);
@@ -86,12 +58,12 @@
     }
     if (reservations) {
       const now = new Date();
+      const pacific = new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+      const currentMinutes = Number(pacific.find(p=>p.type==='hour').value)*60 + Number(pacific.find(p=>p.type==='minute').value);
       const soon = reservations.today.filter((r) => {
         if (r.status !== 'confirmed') return false;
         const [h, m] = r.time.split(':').map(Number);
-        const at = new Date(now);
-        at.setHours(h, m, 0, 0);
-        const mins = (at - now) / 60000;
+        const mins = h * 60 + m - currentMinutes;
         return mins <= 30 && mins >= -20;
       });
       if (soon.length) items.push({ urgent: true, href: '/reservations-admin.html', text: `<strong>${soon.length} reservation${soon.length === 1 ? '' : 's'} arriving</strong> in the next 30 minutes: ${soon.map((r) => `${esc(r.name)} (${r.partySize})`).join(', ')}` });
@@ -107,10 +79,38 @@
     const list = document.getElementById('staff-inbox-list');
     list.innerHTML = items.length
       ? items.map((i) => `<li class="${i.urgent ? 'is-urgent' : ''}"><a href="${i.href}">${i.text} &rarr;</a></li>`).join('')
-      : '<li class="staff-inbox-clear">All caught up, brah. 🤙</li>';
+      : unavailable ? '<li>Some sources are unavailable. Refresh to check again.</li>' : '<li class="staff-inbox-clear">All caught up, brah. 🤙</li>';
+    } catch {
+      document.getElementById('dashboard-updated').textContent = 'Refresh failed; displayed information may be stale.';
+      document.getElementById('staff-inbox-list').textContent = 'Unable to verify outstanding tasks. Try refreshing.';
+    } finally { refreshing = false; }
   }
+  document.getElementById('dashboard-refresh').addEventListener('click', refreshInbox);
   refreshInbox();
   setInterval(refreshInbox, 30000);
+
+  // Management reporting is deliberately slower than live service polling.
+  if (staff.role === 'admin') {
+    const panel = document.getElementById('daily-briefing');
+    const period = document.getElementById('briefing-period');
+    panel.hidden = false;
+    let busy = false;
+    async function refreshBriefing() {
+      if (busy) return;
+      busy = true;
+      try {
+        const report = await getJson('/api/reports/daily');
+        if (!report) { period.textContent = 'Report unavailable; any displayed figures may be stale.'; return; }
+        period.textContent = report.period + ' · Updated ' + new Date(report.generatedAt).toLocaleString([], {timeZone:'America/Los_Angeles'});
+        document.getElementById('briefing-observations').innerHTML = report.observations.map(t => '<li>'+esc(t)+'</li>').join('');
+        document.getElementById('briefing-metrics').innerHTML = report.metrics.map(m => metric(m.href,m.label,m.value,m.detail)).join('');
+      } catch { period.textContent = 'Report refresh failed.'; }
+      finally { busy = false; }
+    }
+    document.getElementById('briefing-refresh').addEventListener('click',refreshBriefing);
+    refreshBriefing();
+    setInterval(refreshBriefing,300000);
+  }
 
   // Admins: this week's report (WeeklyDigest).
   if (staff.role === 'admin') {

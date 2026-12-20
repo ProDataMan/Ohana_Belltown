@@ -172,12 +172,13 @@ final class QRVisitStore: @unchecked Sendable {
     /// one table's.
     func visits(from: Date, to: Date, table: String? = nil) -> [QRVisitSummary] {
         lock.lock()
-        defer { lock.unlock() }
         loadIfNeeded()
+        let snapshot = events
+        lock.unlock()
         let formatter = ISO8601DateFormatter()
 
         var byVisit: [String: [QRVisitEvent]] = [:]
-        for event in events {
+        for event in snapshot {
             byVisit[event.visitId, default: []].append(event)
         }
         // Start times per device, for "previous visits from this browser".
@@ -246,6 +247,19 @@ final class QRVisitStore: @unchecked Sendable {
                 return summary
             }
             .sorted { $0.startedAt > $1.startedAt }
+    }
+
+    /// Drop entire linked visits, including anonymous events in those visits.
+    func eraseCustomerVisits(customerId: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        loadIfNeeded()
+        let ids = Set(events.filter { $0.customerId == customerId }.map(\.visitId))
+        guard !ids.isEmpty else { return }
+        let remaining = events.filter { !ids.contains($0.visitId) }
+        try log.rewriteDurably(remaining)
+        events = remaining
+        eventsPerVisit = events.reduce(into: [:]) { $0[$1.visitId, default: 0] += 1 }
     }
 
     /// Raw events in `[from, to)`, oldest first — backs the CSV export.

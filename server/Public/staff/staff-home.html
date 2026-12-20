@@ -15,27 +15,53 @@
           <div id="staff-home-yoshi"></div>
           <div>
             <h1 id="staff-home-title">Aloha!</h1>
-            <p>Everything for running the site, grouped by job. <strong>Tonight</strong> is what you need during service.</p>
+            <p>Your restaurant at a glance.</p>
           </div>
         </div>
-        <p class="admin-link"><a href="/">&larr; Back to the website</a></p>
+        <p class="admin-link"><a class="cta-button" href="/?staffPreview=1" target="_blank" rel="noopener">View Customer Website</a></p>
+
       </header>
+      <section class="panel dashboard-overview" aria-labelledby="overview-title">
+        <div class="dashboard-heading"><h2 id="overview-title">Right now</h2><button type="button" id="dashboard-refresh">Refresh</button></div>
+        <p id="dashboard-hours" class="hint">Checking restaurant hours…</p>
+        <div id="dashboard-metrics" class="dashboard-metrics"></div>
+        <p id="dashboard-updated" class="hint" role="status"></p>
+      </section>
       <section class="panel staff-inbox" id="staff-inbox" aria-live="polite">
         <h2>Needs you now</h2>
         <ul class="staff-inbox-list" id="staff-inbox-list"><li class="hint">Checking...</li></ul>
       </section>
-      <div id="staff-home-groups"></div>
+      <section class="panel" id="daily-briefing" hidden>
+        <div class="dashboard-heading"><h2>Yoshi's Daily Briefing</h2><button type="button" id="briefing-refresh">Refresh</button></div>
+        <p class="hint" id="briefing-period" role="status">Loading report…</p>
+        <ul id="briefing-observations"></ul>
+        <h3>Business performance</h3>
+        <div id="briefing-metrics" class="dashboard-metrics"></div>
+      </section>
+      <section class="panel" id="dashboard-reports" hidden><h2>Performance &amp; reports</h2><div id="dashboard-report-links" class="dashboard-report-links"></div></section>
       <section class="panel" id="staff-weekly" hidden>
-        <details>
+        <details open>
           <summary><strong>This week's report</strong> <span class="hint">(the Monday email, readable here)</span></summary>
           <pre class="weekly-report" id="staff-weekly-text"></pre>
         </details>
       </section>
+              <details class="panel dashboard-disclosure" id="qr-preview-panel" hidden>
+          <summary>Test customer QR codes</summary>
+          <p class="hint">Select a room, table and card. Previews use the customer menu and Yoshi messages without placing orders.</p>
+          <label>Card <select id="qr-preview-card"><option value="menu">Regular menu</option><option value="hh">Happy Hour</option></select></label>
+          <label>Scenario <select id="qr-preview-scenario"><option value="live">Current restaurant hours</option><option value="preview">Not Happy Hour</option><option value="hh">Happy Hour</option><option value="kitchen">Kitchen closed, bar open</option></select></label>
+          <div class="floor-map-tabs" id="qr-preview-tabs"></div>
+          <div class="floor-map-canvas" id="qr-preview-map"></div>
+          <p id="qr-preview-status" role="status"></p>
+          <iframe id="qr-preview-frame" title="Customer QR preview" sandbox="allow-scripts allow-same-origin" hidden style="width:100%;height:680px;border:1px solid var(--panel-border);border-radius:12px"></iframe>
+        </details>
+      <details class="panel dashboard-disclosure"><summary>More tools &amp; settings</summary><div id="staff-home-groups"></div></details>
     </main>
 
     <script src="/nav.js"></script>
     <script src="../staff-auth.js"></script>
     <script src="/yoshi.js"></script>
     <script src="../staff-home.js"></script>
+    <script src="/qr-preview.js"></script>
   </body>
 </html>

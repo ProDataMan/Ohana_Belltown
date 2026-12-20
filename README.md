@@ -33,6 +33,14 @@ now historical background rather than the current plan.
 [Design/UX recommendations](#high-impact-designux-recommendations) ·
 [Other docs](#other-docs-in-this-repo)
 
+## AI-assisted development and handoff
+
+Start with [AGENTS.md](AGENTS.md), then [HANDOFF.md](HANDOFF.md), [SPEC.md](SPEC.md) and [SKILLS.md](SKILLS.md). Model entry points: [Claude](CLAUDE.md), [Grok](GROK.md). Historical checkpoints: [development history](docs/development-handoff.md). Update and commit these records after each development phase.
+
+## Current status (2026-12-20)
+
+See [current roadmap](docs/feature-roadmap.md) for the implementation/activation matrix. The staff home, staff inbox, reservation workflow, waitlist history and guest queue status, late-night menu routing, and event structured data are implemented. Reservations remain opt-in; payment and email delivery require production configuration. The default branch and main matched at the start of this review; main is the deployment branch. Runtime settings have not been independently verified.
+
 ## Live site
 
 - **Site:** https://www.ohanasushigrill.com
@@ -413,7 +421,7 @@ actually shipped as of this README. Not in priority order.
 
 **Engagement & retention**
 - Email/SMS signup for specials
-- Order history and "reorder your last meal" — still nothing here since this site has no real order data (ordering happens through ChowNow); customer accounts can now link their phone-based punch card (see "Accounts" above), but that's status, not history.
+- Table order history exists at `/order-history`, scoped to the browser/device. Account-wide order history, reorder, and ChowNow order history integration remain unimplemented.
 - Native delivery radius checking (delivery relies entirely on ChowNow's partners)
 
 **Technical**
@@ -588,10 +596,7 @@ around photo upload, and station-light table-order notifications shipped.
    Self-service password reset and email verification are still dead ends
    until that key exists (the link just gets logged server-side, never
    delivered). Two paths, don't let one block the other:
-   - **Fast path (do this first):** skip domain verification, send from
-     Resend's own `onboarding@resend.dev` address (the current default for
-     `RESEND_FROM_ADDRESS`). Five minutes, unblocks real delivery today,
-     just not `@ohanasushigrill.com`-branded.
+   - **Test path:** use the default `onboarding@resend.dev` sender only for permitted test recipients. Verify a sending domain before relying on delivery to arbitrary customers.
    - **Branded path:** verify `ohanasushigrill.com` (or a subdomain) with
      Resend — now unblocked, since DNS has moved off Weebly and the domain
      is live (see below) — then set `RESEND_FROM_ADDRESS` to a real address
@@ -710,14 +715,7 @@ yet. Roughly ordered by expected impact for the effort involved.
    glance. Worth collapsing into a single "N notifications" dropdown/badge
    before adding a fourth or fifth, rather than after it starts feeling
    crowded.
-4. **A unified staff "home" dashboard.** With four different "needs
-   attention" data sources now (table orders, feedback, competitor photos,
-   staff-reward approvals) spread across different admin pages, there's no
-   single place a manager can glance at to see everything waiting on them —
-   they have to know to check each page out of habit, or wait for whichever
-   badge happens to catch their eye. A simple landing page summarizing all
-   of them (reusing the counts each badge already computes) could replace
-   that habit-based checking with one real answer.
+4. **Unified staff home dashboard — implemented.** `/staff` now provides role-filtered navigation, live counts, a Needs-you-now inbox and a weekly report for admins. Future work should improve existing notification coverage rather than build a second dashboard.
 5. **Resolve Square/Echelon and flip on real online checkout.** Already the
    top item in "Suggestions for future development" above, but worth
    repeating here as the single biggest *customer-facing* UX gap: Shop and
@@ -731,7 +729,7 @@ yet. Roughly ordered by expected impact for the effort involved.
 
 - `docs/payment-processing-plan.md` — Square vs. Echelon comparison for web-purchase card processing (Shop/Gift Cards) — Echelon doesn't publish pricing, so this is a research/decision-framework doc pending a real quote, not a completed comparison
 - `docs/feit-bulb-table-order-lights.md` — how the optional Tuya station-light table-order notifications work and how to configure real bulbs (`TUYA_*` env vars)
-- `docs/feature-roadmap.md` — original feature audit and phased plan (predates most of what's now shipped; see the gaps list above for current state)
+- `docs/feature-roadmap.md` — current implementation and activation matrix; historical audit retained in Git history
 - `docs/visual-design-direction.md` — the palette/type direction used for the visual refresh
 - `docs/oauth-setup.md` — step-by-step Google/Apple/Facebook Sign-In credential setup
 - `docs/loyalty-points-migration.md` — future plan for switching the customer punch card to a points system (to support variable rewards and sellable/giveaway swag) once the punch card has real launch feedback — not scheduled yet

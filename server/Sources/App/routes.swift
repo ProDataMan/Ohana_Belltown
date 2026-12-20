@@ -262,7 +262,7 @@ func routes(_ app: Application) throws {
         // order-based report misses everyone who scanned and just browsed.
         let scannedTable = req.query[String.self, at: "table"]?.trimmingCharacters(in: .whitespacesAndNewlines)
         // Link previews of a QR URL and staff testing a card aren't scans.
-        if !shouldSkipAnalytics(req) {
+        if !(req.query[String.self, at: "staffPreview"] == "1" && (try? requireStaffAccess(req)) != nil) && !shouldSkipAnalytics(req) {
             AnalyticsStore.shared.recordQRScan(
                 table: (scannedTable?.isEmpty ?? true) ? AnalyticsStore.genericScanLabel : scannedTable!,
                 destination: target == "/happy-hour" ? "happy-hour" : target == "/drinks" ? "drinks" : "menu"
@@ -273,6 +273,9 @@ func routes(_ app: Application) throws {
         // fresh scan (it strips the flag from the address bar right away, so
         // a reload doesn't count as another scan).
         var queryParts: [String] = ["qr=1"]
+        if req.query[String.self, at: "staffPreview"] == "1", (try? requireStaffAccess(req)) != nil {
+            queryParts.append("staffPreview=1")
+        }
         if isHappyHourCard {
             queryParts.append("card=hh")
         }
@@ -1318,6 +1321,14 @@ func routes(_ app: Application) throws {
     // aged off the list.
     // The Monday report (WeeklyDigest), readable on Staff home by admins,
     // since the email only goes out once Resend is fully set up.
+    app.get("api", "reports", "daily") { req throws -> Response in
+        try requireAdmin(req)
+        let response = Response(status: .ok)
+        response.headers.replaceOrAdd(name: .cacheControl, value: "no-store")
+        try response.content.encode(DailyBriefing.render(now: Date()))
+        return response
+    }
+
     app.get("api", "reports", "weekly") { req throws -> [String: String] in
         try requireAdmin(req)
         return ["text": try WeeklyDigest.render(now: Date())]
@@ -1364,6 +1375,9 @@ func routes(_ app: Application) throws {
     // Lifecycle: pending (just placed) -> entered (staff checked with the
     // table and entered it into the order system) -> delivered.
     app.post("api", "table-orders") { req throws -> TableOrderEntry in
+        if req.headers.first(name: "Referer").map({ $0.contains("staffPreview=1") }) == true {
+            throw Abort(.forbidden, reason: "Preview cannot place orders.")
+        }
         let body = try req.content.decode(TableOrderRequest.self)
         let trimmedTableId = body.tableId.trimmingCharacters(in: .whitespacesAndNewlines)
         let itemName = body.itemName.trimmingCharacters(in: .whitespacesAndNewlines)

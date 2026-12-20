@@ -1,3 +1,64 @@
+// Read-only staff preview. Keep navigation in the preview and avoid real writes.
+window.ohanaPreview = new URLSearchParams(location.search).get('staffPreview') === '1';
+if (window.ohanaPreview) {
+  const originalFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const method = String(init?.method || input?.method || 'GET').toUpperCase();
+    if (!['GET','HEAD'].includes(method)) return Promise.resolve(new Response(null,{status:403}));
+    return originalFetch(input, init);
+  };
+  // Analytics beacons must not escape the preview either.
+  try { navigator.sendBeacon = () => true; } catch {}
+  document.addEventListener('submit', event => event.preventDefault(), true);
+  document.addEventListener('click', event => {
+    const link = event.target.closest?.('a[href]');
+    if (!link) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || !['/','/menu','/sushi','/drinks','/happy-hour','/specials','/entertainment','/rewards','/shop','/gift-cards'].includes(url.pathname)) {
+      event.preventDefault(); return;
+    }
+    event.preventDefault();
+    url.searchParams.set('staffPreview','1');
+    const current = new URLSearchParams(location.search);
+    for (const key of ['table','prices','card']) if (current.has(key)) url.searchParams.set(key,current.get(key));
+    location.href = url.href;
+  }, true);
+}
+// Shared customer/staff appearance preference.
+(() => {
+  const key = 'ohana_appearance';
+  let preference = 'system';
+  try { preference = localStorage.getItem(key) || 'system'; } catch {}
+  if (!['system','light','dark'].includes(preference)) preference = 'system';
+  const apply = value => {
+    if (value === 'system') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = value;
+  };
+  apply(preference);
+  const mount = () => {
+    if (document.querySelector('.appearance-control')) return;
+    const label = document.createElement('label');
+    label.className = 'appearance-control';
+    label.textContent = 'Appearance ';
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'Color appearance');
+    for (const value of ['system','light','dark']) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value[0].toUpperCase() + value.slice(1);
+      select.append(option);
+    }
+    select.value = preference;
+    select.addEventListener('change', () => {
+      apply(select.value);
+      try { localStorage.setItem(key, select.value); } catch {}
+    });
+    label.append(select);
+    (document.querySelector('footer') || document.querySelector('main') || document.body).append(label);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+})();
 // Yoshi, our cartoon mascot (yoshi.js), loaded only on pages that show him.
 window.ohanaLoadYoshi = window.ohanaLoadYoshi || (() => {
   let loading = null;
@@ -95,7 +156,7 @@ document.addEventListener('click', (event) => {
 // whether or not anyone is signed in, so a signed-out guest no longer gets a
 // 401 (and a console error) from every script that asks. Other scripts read
 // window.ohanaSession instead of calling /api/auth/me or /api/customer/me.
-window.ohanaSession = window.ohanaSession || fetch('/api/session')
+window.ohanaSession = window.ohanaPreview ? Promise.resolve({}) : window.ohanaSession || fetch('/api/session')
   .then((response) => (response.ok ? response.json() : {}))
   .catch(() => ({}));
 
@@ -1214,6 +1275,10 @@ function startStaffCompetitorPhotoAlerts() {
     }
   }
 
+  if (window.ohanaPreview) {
+    window.ohanaTrackVisit = () => {};
+    return;
+  }
   function readVisit() {
     try {
       const visit = JSON.parse(sessionStorage.getItem(VISIT_KEY) || 'null');

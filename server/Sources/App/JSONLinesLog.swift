@@ -76,6 +76,17 @@ final class JSONLinesLog<Element: Codable>: @unchecked Sendable {
         }
     }
 
+    /// Privacy-sensitive rewrite must report disk failures before acknowledging deletion.
+    func rewriteDurably(_ elements: [Element]) throws {
+        let encoder = JSONEncoder()
+        var bytes = Data()
+        for element in elements {
+            bytes.append(try encoder.encode(element))
+            bytes.append(UInt8(ascii: "\n"))
+        }
+        try queue.sync { try bytes.write(to: fileURL, options: .atomic) }
+    }
+
     func flush() {
         queue.sync {}
     }

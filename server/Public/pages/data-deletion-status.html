@@ -75,18 +75,16 @@
     <main class="page">
       <header class="hero">
         <p class="eyebrow">Ohana Belltown</p>
-        <h1>Data Deletion Complete</h1>
+        <h1>Facebook Data Deletion Status</h1>
       </header>
 
       <section class="panel">
+        <p id="receipt-status" role="status">Checking confirmation code…</p>
         <p>
-          Your request to have Ohana Belltown delete the data associated with your Facebook
-          account has been completed. Any account linked to that Facebook ID, and the
-          Facebook connection itself, has been removed from our systems.
+          When we receive a valid Facebook deletion request, we remove the matching customer account record and unlink the Facebook identifier from any staff account. Staff employment accounts are retained.
         </p>
         <p class="hint">
-          This request is processed immediately when Facebook notifies us — by the time this
-          page loads, it's already done, so there's nothing further you need to do here.
+          A verified confirmation code indicates that the callback completed its implemented cleanup steps. Separate loyalty, order and analytics records may remain under their own retention rules. Contact us for further deletion assistance.
         </p>
         <p>
           Questions? See our <a href="/privacy#your-choices">Privacy Policy</a> or
@@ -118,5 +116,18 @@
       <p class="footer-copyright">&copy; 2026 Ohana Belltown. All rights reserved. &middot; <a href="/faq">FAQ</a> &middot; <a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Service</a></p>
     </footer>
     <script src="/nav.js"></script>
+    <script>
+      (async () => {
+        const status = document.getElementById('receipt-status');
+        const id = new URLSearchParams(location.search).get('id');
+        if (!id) { status.textContent = 'No confirmation code supplied.'; return; }
+        try {
+          const response = await fetch('/api/deletion-status?' + new URLSearchParams({id}), {cache:'no-store'});
+          if (!response.ok) throw Error('Unavailable');
+          const result = await response.json();
+          status.textContent = result.processed ? 'Confirmation verified: request processed.' : 'Confirmation code not found.';
+        } catch { status.textContent = 'Unable to verify confirmation right now.'; }
+      })();
+    </script>
   </body>
 </html>

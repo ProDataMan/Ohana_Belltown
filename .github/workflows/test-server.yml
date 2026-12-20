@@ -1,0 +1,19 @@
+name: Swift server tests
+on:
+  pull_request:
+    branches: [main, migration/react-cms]
+    paths:
+      - 'server/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.0-jammy
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run Swift tests
+        working-directory: server
+        run: swift test

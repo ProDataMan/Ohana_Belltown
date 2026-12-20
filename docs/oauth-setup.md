@@ -109,6 +109,8 @@ These became:
 
 ### Going Live — App Review / Data Handling questionnaire
 
+**2026-12-20 status:** Meta restricted the app on December 15 after an unanswered request for information. See [remediation audit](facebook-review-remediation.md). The draft answers below must be reconciled with actual reviewer questions and the dependent-store deletion audit before submission. Do not treat these as approved statements.
+
 Before Facebook lets the app leave Development Mode, its dashboard asks for
 a description (sometimes phrased as a "data flow diagram") of how each
 requested permission is used. Ready-to-paste answers, generated from what
@@ -151,9 +153,10 @@ of Facebook."
 account, or requests deletion via Facebook's own settings, Facebook sends a
 signed server-to-server request to our Data Deletion Request URL
 (`https://www.ohanasushigrill.com/auth/facebook/data-deletion`). We verify
-the request's signature with our App Secret, then permanently delete the
-matching customer account and all associated data (email, name, profile
-photo reference, loyalty/rewards records) from our database. If the
+the request's signature with our App Secret, then remove the matching customer account record, including its email, name,
+profile photo reference and provider identifier. Separate loyalty, order,
+analytics and backup records require further deletion/retention review;
+we do not yet claim complete erasure of those records. If the
 Facebook-linked account belongs to restaurant staff rather than a customer,
 we only remove the Facebook connection itself — the underlying employment
 account isn't something Facebook created, so the staff member keeps normal

@@ -20,6 +20,7 @@ let googlePhotosCache = null;
 let activeTagFilter = null;
 // Set once the logged-in-staff check resolves — staff previewing their own
 // edits need to see prices too, same as the Edit links they already get.
+const isQRPreview = new URLSearchParams(location.search).get('staffPreview') === '1';
 let staffLoggedIn = false;
 
 function escapeHtml(value) {
@@ -37,6 +38,7 @@ function escapeHtml(value) {
 /// to carry the query param — cleared automatically when the tab closes.
 function getTableId() {
   const fromQuery = new URLSearchParams(window.location.search).get('table');
+  if (isQRPreview) return fromQuery;
   if (fromQuery) {
     sessionStorage.setItem('ohana_table_id', fromQuery);
     return fromQuery;
@@ -51,6 +53,7 @@ function getTableId() {
 /// pattern as getTableId(), kept as a separate key so it can never be
 /// mistaken for a real table id.
 function getPriceViewFlag() {
+  if (isQRPreview) return new URLSearchParams(location.search).get('prices') === '1';
   const fromQuery = new URLSearchParams(window.location.search).get('prices');
   if (fromQuery === '1') {
     sessionStorage.setItem('ohana_price_view', '1');
@@ -319,6 +322,7 @@ function removeItemFromCart(button) {
 // flips each item's button straight to "Mark Received" — same end state
 // placing them individually always resulted in.
 async function sendPendingOrder() {
+  if (isQRPreview) return [];
   const tableId = getTableId();
   const cart = getPendingCart();
   const itemNames = Object.keys(cart);
@@ -369,6 +373,7 @@ async function sendPendingOrder() {
 }
 
 async function markOrderDelivered(button) {
+  if (isQRPreview) return;
   const orderId = button.dataset.orderId;
   const itemName = button.dataset.itemName;
   button.disabled = true;
@@ -706,7 +711,7 @@ function renderMenu(data) {
   // orderSystemPhase — see checkOrderSystemPhase() — so during the
   // menu-only/ready-to-order rollout phases nobody can order regardless of
   // how they got here; prices still show off tableId alone (unaffected).
-  const canOrder = orderSystemPhase === 'fullOrdering' && (Boolean(tableId) || customerLoggedIn);
+  const canOrder = !isQRPreview && orderSystemPhase === 'fullOrdering' && (Boolean(tableId) || customerLoggedIn);
   const activeOrders = canOrder ? getActiveOrders() : {};
   const pendingCart = canOrder ? getPendingCart() : {};
 
@@ -986,7 +991,7 @@ async function openItemModal(index) {
   // groups, same as prices above — a scanned table, a logged-in customer,
   // or a logged-in staff member previewing the menu. Also gated on
   // orderSystemPhase, same reasoning as the main list render above.
-  const canOrder = orderSystemPhase === 'fullOrdering' && (Boolean(tableId) || customerLoggedIn);
+  const canOrder = !isQRPreview && orderSystemPhase === 'fullOrdering' && (Boolean(tableId) || customerLoggedIn);
   const canSeeExtras = canOrder || staffLoggedIn;
 
   const modifiersEl = modal.querySelector('.item-modal-modifiers');
@@ -1343,6 +1348,7 @@ function openCartModal() {
 }
 
 async function revealStaffOnlyElementsIfLoggedIn() {
+  if (isQRPreview) return;
   const links = document.querySelectorAll('.staff-edit-link');
   const prices = document.querySelectorAll('.staff-revealable-price');
   const extras = document.querySelectorAll('.staff-revealable-extras');
@@ -1428,6 +1434,11 @@ async function happyHourStatus() {
 
 /// The QR visit this tab is in (see the visit tracker in nav.js), if any.
 function currentQrVisit() {
+  if (isQRPreview) {
+    const params = new URLSearchParams(location.search);
+    if (!params.has('table')) return null;
+    return {id: 'preview', source: params.get('card') === 'hh' ? 'happy-hour-card' : 'table', table: params.get('table')};
+  }
   try {
     const visit = JSON.parse(sessionStorage.getItem('ohana_qr_visit') || 'null');
     return visit && visit.id ? visit : null;
@@ -1538,6 +1549,7 @@ function yoshiPreviewRequested() {
 /// Once per QR visit for each of Yoshi's popups. False when storage is
 /// blocked, so he never shows on every page.
 function firstTimeThisVisit(key) {
+  if (isQRPreview) return true;
   try {
     if (sessionStorage.getItem(key)) return false;
     sessionStorage.setItem(key, '1');
@@ -1650,7 +1662,7 @@ async function showYoshiKitchenClosed(visit, hh) {
   const target = choice === 'secondary' ? '/menu' : choice === 'primary' && !onDrinks ? '/drinks' : null;
   if (!target || target === window.location.pathname) return false;
   trackVisit('feature-tap', { itemName: "Yoshi: kitchen's closed" });
-  window.location.href = target;
+  window.location.href = isQRPreview ? target + '?staffPreview=1&prices=1' : target;
   return true;
 }
 
@@ -1677,7 +1689,7 @@ async function showYoshiHappyHour(visit, hh) {
   });
   if (onHappyHour || choice !== 'primary') return false;
   trackVisit('feature-tap', { itemName: "Yoshi: it's Happy Hour" });
-  window.location.href = '/happy-hour';
+  window.location.href = isQRPreview ? '/happy-hour?staffPreview=1&prices=1' : '/happy-hour';
   return true;
 }
 
@@ -1691,10 +1703,17 @@ async function showScanFeaturePopup() {
   const visit = currentQrVisit();
   if (!visit && !yoshiPreviewRequested()) return;
   const hh = await happyHourStatus();
+  if (isQRPreview && yoshiPreviewRequested()) {
+    const scenario = yoshiPreviewRequested();
+    if (scenario === 'preview') await showYoshiNotHappyHour(null, {...hh, on:false});
+    if (scenario === 'kitchen') await showYoshiKitchenClosed(null, {...hh, barOnly:true});
+    if (scenario === 'hh') await showYoshiHappyHour(null, {...hh, on:true});
+    return;
+  }
   await showYoshiNotHappyHour(visit, hh);
   if (await showYoshiKitchenClosed(visit, hh)) return;
   if (await showYoshiHappyHour(visit, hh)) return;
-  if (!visit) return;
+  if (!visit || isQRPreview) return;
   let storageWorks = true;
   const seen = (key) => {
     try {
