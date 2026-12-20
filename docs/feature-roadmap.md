@@ -29,7 +29,9 @@ Reviewed 2026-12-20 against README and main at 3e883488. Implementation is not p
 These are documented settings, not a live Azure audit.
 
 ## Autonomous backlog
-- [ ] Customer dark theme: test menu, cart, dialogs and contrast on mobile.
+- [ ] Customer and staff dark theme: initial implementation committed on maintenance branch; test menu, cart, dialogs and contrast on mobile.
+- [ ] Staff dashboard QR preview and customer website link: initial implementation committed; verify live and forced scenarios, analytics and mutation isolation.
+- [ ] Staff login dashboard redirect: password path updated; verify OAuth and password-change paths.
 - [ ] Mobile staff table usability: preserve semantics and controls.
 - [ ] Add pull-request Swift tests and deployment test gate.
 - [ ] Review JSON write atomicity, concurrency and backup/restore.
