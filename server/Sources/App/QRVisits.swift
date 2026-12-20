@@ -248,6 +248,19 @@ final class QRVisitStore: @unchecked Sendable {
             .sorted { $0.startedAt > $1.startedAt }
     }
 
+    /// Drop entire linked visits, including anonymous events in those visits.
+    func eraseCustomerVisits(customerId: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        loadIfNeeded()
+        let ids = Set(events.filter { $0.customerId == customerId }.map(\.visitId))
+        guard !ids.isEmpty else { return }
+        let remaining = events.filter { !ids.contains($0.visitId) }
+        try log.rewriteDurably(remaining)
+        events = remaining
+        eventsPerVisit = events.reduce(into: [:]) { $0[$1.visitId, default: 0] += 1 }
+    }
+
     /// Raw events in `[from, to)`, oldest first — backs the CSV export.
     func events(from: Date, to: Date, table: String? = nil) -> [QRVisitEvent] {
         lock.lock()
