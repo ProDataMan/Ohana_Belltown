@@ -89,6 +89,29 @@
   refreshInbox();
   setInterval(refreshInbox, 30000);
 
+  // Management reporting is deliberately slower than live service polling.
+  if (staff.role === 'admin') {
+    const panel = document.getElementById('daily-briefing');
+    const period = document.getElementById('briefing-period');
+    panel.hidden = false;
+    let busy = false;
+    async function refreshBriefing() {
+      if (busy) return;
+      busy = true;
+      try {
+        const report = await getJson('/api/reports/daily');
+        if (!report) { period.textContent = 'Report unavailable; any displayed figures may be stale.'; return; }
+        period.textContent = report.period + ' · Updated ' + new Date(report.generatedAt).toLocaleString([], {timeZone:'America/Los_Angeles'});
+        document.getElementById('briefing-observations').innerHTML = report.observations.map(t => '<li>'+esc(t)+'</li>').join('');
+        document.getElementById('briefing-metrics').innerHTML = report.metrics.map(m => metric(m.href,m.label,m.value,m.detail)).join('');
+      } catch { period.textContent = 'Report refresh failed.'; }
+      finally { busy = false; }
+    }
+    document.getElementById('briefing-refresh').addEventListener('click',refreshBriefing);
+    refreshBriefing();
+    setInterval(refreshBriefing,300000);
+  }
+
   // Admins: this week's report (WeeklyDigest).
   if (staff.role === 'admin') {
     const report = await getJson('/api/reports/weekly');
