@@ -53,6 +53,7 @@ function getTableId() {
 /// pattern as getTableId(), kept as a separate key so it can never be
 /// mistaken for a real table id.
 function getPriceViewFlag() {
+  if (isQRPreview) return new URLSearchParams(location.search).get('prices') === '1';
   const fromQuery = new URLSearchParams(window.location.search).get('prices');
   if (fromQuery === '1') {
     sessionStorage.setItem('ohana_price_view', '1');
@@ -321,6 +322,7 @@ function removeItemFromCart(button) {
 // flips each item's button straight to "Mark Received" — same end state
 // placing them individually always resulted in.
 async function sendPendingOrder() {
+  if (isQRPreview) return [];
   const tableId = getTableId();
   const cart = getPendingCart();
   const itemNames = Object.keys(cart);
@@ -371,6 +373,7 @@ async function sendPendingOrder() {
 }
 
 async function markOrderDelivered(button) {
+  if (isQRPreview) return;
   const orderId = button.dataset.orderId;
   const itemName = button.dataset.itemName;
   button.disabled = true;
@@ -1345,6 +1348,7 @@ function openCartModal() {
 }
 
 async function revealStaffOnlyElementsIfLoggedIn() {
+  if (isQRPreview) return;
   const links = document.querySelectorAll('.staff-edit-link');
   const prices = document.querySelectorAll('.staff-revealable-price');
   const extras = document.querySelectorAll('.staff-revealable-extras');
@@ -1430,6 +1434,11 @@ async function happyHourStatus() {
 
 /// The QR visit this tab is in (see the visit tracker in nav.js), if any.
 function currentQrVisit() {
+  if (isQRPreview) {
+    const params = new URLSearchParams(location.search);
+    if (!params.has('table')) return null;
+    return {id: 'preview', source: params.get('card') === 'hh' ? 'happy-hour-card' : 'table', table: params.get('table')};
+  }
   try {
     const visit = JSON.parse(sessionStorage.getItem('ohana_qr_visit') || 'null');
     return visit && visit.id ? visit : null;
@@ -1540,6 +1549,7 @@ function yoshiPreviewRequested() {
 /// Once per QR visit for each of Yoshi's popups. False when storage is
 /// blocked, so he never shows on every page.
 function firstTimeThisVisit(key) {
+  if (isQRPreview) return true;
   try {
     if (sessionStorage.getItem(key)) return false;
     sessionStorage.setItem(key, '1');
@@ -1703,7 +1713,7 @@ async function showScanFeaturePopup() {
   await showYoshiNotHappyHour(visit, hh);
   if (await showYoshiKitchenClosed(visit, hh)) return;
   if (await showYoshiHappyHour(visit, hh)) return;
-  if (!visit) return;
+  if (!visit || isQRPreview) return;
   let storageWorks = true;
   const seen = (key) => {
     try {
