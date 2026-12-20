@@ -22,3 +22,6 @@ We acknowledge the outstanding request and would like to complete the App Review
 - Record reviewer login flow with test account; never expose real customer data or credentials.
 - Existing diagram docs/images/facebook-data-flow.png and docs/oauth-setup.md need reconciliation with deletion audit before submission.
 - Submit only after owner review; monitor Meta response.
+
+## Privacy audit checkpoint — 2026-12-20
+PR #2 open; Swift server tests succeeded at prior HEAD 05d3926. Static inspection: Loyalty.swift keyed by phone; TableOrders.swift retains customerId/name/photo snapshots (90 days); QRVisits.swift retains customerId (120 days); FileSessions.swift separate session storage. No blanket phone-based deletion: shared phone ownership and financial retention need review. Corrected OAuth review draft, privacy disclosure and generic deletion status page (commits c47472c, 393f6ec, 0f72954). No deletion logic changed, no production deployment. Next: design durable idempotent deletion orchestration with account-ID-based anonymization, staff photo provenance, session invalidation, confirmation-code persistence and isolated regression tests; review backup/loyalty retention before promising full erasure. New commits not yet tested. Meta dashboard remains blocked.
