@@ -273,6 +273,9 @@ func routes(_ app: Application) throws {
         // fresh scan (it strips the flag from the address bar right away, so
         // a reload doesn't count as another scan).
         var queryParts: [String] = ["qr=1"]
+        if req.query[String.self, at: "staffPreview"] == "1", (try? requireStaffAccess(req)) != nil {
+            queryParts.append("staffPreview=1")
+        }
         if isHappyHourCard {
             queryParts.append("card=hh")
         }
