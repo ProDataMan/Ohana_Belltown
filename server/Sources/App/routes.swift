@@ -262,7 +262,7 @@ func routes(_ app: Application) throws {
         // order-based report misses everyone who scanned and just browsed.
         let scannedTable = req.query[String.self, at: "table"]?.trimmingCharacters(in: .whitespacesAndNewlines)
         // Link previews of a QR URL and staff testing a card aren't scans.
-        if !shouldSkipAnalytics(req) {
+        if !(req.query[String.self, at: "staffPreview"] == "1" && (try? requireStaffAccess(req)) != nil) && !shouldSkipAnalytics(req) {
             AnalyticsStore.shared.recordQRScan(
                 table: (scannedTable?.isEmpty ?? true) ? AnalyticsStore.genericScanLabel : scannedTable!,
                 destination: target == "/happy-hour" ? "happy-hour" : target == "/drinks" ? "drinks" : "menu"
@@ -1367,6 +1367,9 @@ func routes(_ app: Application) throws {
     // Lifecycle: pending (just placed) -> entered (staff checked with the
     // table and entered it into the order system) -> delivered.
     app.post("api", "table-orders") { req throws -> TableOrderEntry in
+        if req.headers.first(name: "Referer").map({ $0.contains("staffPreview=1") }) == true {
+            throw Abort(.forbidden, reason: "Preview cannot place orders.")
+        }
         let body = try req.content.decode(TableOrderRequest.self)
         let trimmedTableId = body.tableId.trimmingCharacters(in: .whitespacesAndNewlines)
         let itemName = body.itemName.trimmingCharacters(in: .whitespacesAndNewlines)
