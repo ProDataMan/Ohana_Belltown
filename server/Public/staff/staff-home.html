@@ -31,6 +31,13 @@
         <h2>Needs you now</h2>
         <ul class="staff-inbox-list" id="staff-inbox-list"><li class="hint">Checking...</li></ul>
       </section>
+      <section class="panel" id="daily-briefing" hidden>
+        <div class="dashboard-heading"><h2>Yoshi's Daily Briefing</h2><button type="button" id="briefing-refresh">Refresh</button></div>
+        <p class="hint" id="briefing-period" role="status">Loading report…</p>
+        <ul id="briefing-observations"></ul>
+        <h3>Business performance</h3>
+        <div id="briefing-metrics" class="dashboard-metrics"></div>
+      </section>
       <section class="panel" id="dashboard-reports" hidden><h2>Performance &amp; reports</h2><div id="dashboard-report-links" class="dashboard-report-links"></div></section>
       <section class="panel" id="staff-weekly" hidden>
         <details open>
