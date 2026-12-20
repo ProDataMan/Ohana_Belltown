@@ -12,3 +12,6 @@ style.css and nav.js are shared across customer/staff pages; some pages omit nav
 
 ## GitHub checkpoint
 Inspect branch/PR/CI; make bounded commits, update current handoff and append history. Verify commit IDs and report exact test outcomes. Keep production activation separate. Never commit secrets or private customer data.
+
+## Preview hardening checkpoint — 2026-12-20
+Feature commit 0e0fe11. Customer view opens in a separate tab with staffPreview=1; shared nav suppresses staff session UI, blocks non-read fetches, beacons and form submissions, and restricts link navigation to selected public pages. QR iframe sandbox restricts forms/popups; menu preview uses ephemeral visit metadata and avoids real cart submission, delivery and staff reveal. Authorized scan explicitly skips scan analytics; order endpoint rejects preview Referer as defense in depth, not an authorization boundary. No Swift/browser tests run. Remaining: test all navigation paths and script-driven actions, verify no storage leakage, add automated regression tests and stronger server-side preview isolation if required; validate OAuth and theme next. Do not merge until verified.
