@@ -24,3 +24,6 @@ Meta restriction notice dated Dec 15 for unanswered App Review questions. See do
 
 ## Privacy audit checkpoint — 2026-12-20
 PR #2 open; Swift server tests succeeded at prior HEAD 05d3926. Static inspection: Loyalty.swift keyed by phone; TableOrders.swift retains customerId/name/photo snapshots (90 days); QRVisits.swift retains customerId (120 days); FileSessions.swift separate session storage. No blanket phone-based deletion: shared phone ownership and financial retention need review. Corrected OAuth review draft, privacy disclosure and generic deletion status page (commits c47472c, 393f6ec, 0f72954). No deletion logic changed, no production deployment. Next: design durable idempotent deletion orchestration with account-ID-based anonymization, staff photo provenance, session invalidation, confirmation-code persistence and isolated regression tests; review backup/loyalty retention before promising full erasure. New commits not yet tested. Meta dashboard remains blocked.
+
+## Phase 1 deletion implementation
+Table order identity redaction, durable JSONL rewrite, linked QR visit removal and cleanup before customer deletion committed. QR summaries snapshot before customer lookup to avoid lock inversion. Remaining concurrent in-flight writes, other analytics, staff provenance, confirmation persistence and backup/loyalty policy. No runtime validation yet.
