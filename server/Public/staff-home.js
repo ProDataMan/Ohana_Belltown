@@ -50,7 +50,7 @@
     const items = [];
     const minutesSince = (iso) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
     if (Array.isArray(waitlist) && waitlist.length) {
-      items.push({ urgent: true, href: '/waitlist-admin.html', text: `<strong>${waitlist.length} on the waitlist</strong>, longest waiting ${minutesSince(waitlist[0].createdAt)} min` });
+      items.push({ urgent: true, href: '/waitlist-admin.html', text: `<strong>${waitlist.length} on the waitlist</strong>, longest waiting ${Math.max(...waitlist.map(w=>minutesSince(w.createdAt)).filter(Number.isFinite),0)} min` });
     }
     if (orders) {
       const count = (orders.needsEntry || []).length + (orders.readyCount || 0);
@@ -58,12 +58,12 @@
     }
     if (reservations) {
       const now = new Date();
+      const pacific = new Intl.DateTimeFormat('en-US', {timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+      const currentMinutes = Number(pacific.find(p=>p.type==='hour').value)*60 + Number(pacific.find(p=>p.type==='minute').value);
       const soon = reservations.today.filter((r) => {
         if (r.status !== 'confirmed') return false;
         const [h, m] = r.time.split(':').map(Number);
-        const at = new Date(now);
-        at.setHours(h, m, 0, 0);
-        const mins = (at - now) / 60000;
+        const mins = h * 60 + m - currentMinutes;
         return mins <= 30 && mins >= -20;
       });
       if (soon.length) items.push({ urgent: true, href: '/reservations-admin.html', text: `<strong>${soon.length} reservation${soon.length === 1 ? '' : 's'} arriving</strong> in the next 30 minutes: ${soon.map((r) => `${esc(r.name)} (${r.partySize})`).join(', ')}` });
@@ -80,6 +80,9 @@
     list.innerHTML = items.length
       ? items.map((i) => `<li class="${i.urgent ? 'is-urgent' : ''}"><a href="${i.href}">${i.text} &rarr;</a></li>`).join('')
       : unavailable ? '<li>Some sources are unavailable. Refresh to check again.</li>' : '<li class="staff-inbox-clear">All caught up, brah. 🤙</li>';
+    } catch {
+      document.getElementById('dashboard-updated').textContent = 'Refresh failed; displayed information may be stale.';
+      document.getElementById('staff-inbox-list').textContent = 'Unable to verify outstanding tasks. Try refreshing.';
     } finally { refreshing = false; }
   }
   document.getElementById('dashboard-refresh').addEventListener('click', refreshInbox);
