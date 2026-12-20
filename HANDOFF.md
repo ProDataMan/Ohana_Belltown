@@ -27,3 +27,6 @@ PR #2 open; Swift server tests succeeded at prior HEAD 05d3926. Static inspectio
 
 ## Phase 1 deletion implementation
 Table order identity redaction, durable JSONL rewrite, linked QR visit removal and cleanup before customer deletion committed. QR summaries snapshot before customer lookup to avoid lock inversion. Remaining concurrent in-flight writes, other analytics, staff provenance, confirmation persistence and backup/loyalty policy. No runtime validation yet.
+
+## Phase 2 regression coverage
+Added isolated temporary-directory tests for order redaction, QR visit removal, repeat calls and persistence. CI pending; callback signature and end-to-end deletion still need coverage.
