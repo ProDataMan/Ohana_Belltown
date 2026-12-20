@@ -18,7 +18,17 @@
             <p>Everything for running the site, grouped by job. <strong>Tonight</strong> is what you need during service.</p>
           </div>
         </div>
-        <p class="admin-link"><a href="/">&larr; Back to the website</a></p>
+        <p class="admin-link"><a class="cta-button" href="/">View Customer Website</a></p>
+        <section class="panel" id="qr-preview-panel" hidden>
+          <h2>Preview table QR codes</h2>
+          <p class="hint">Select a room, table and card. Previews use the customer menu and Yoshi messages without placing orders.</p>
+          <label>Card <select id="qr-preview-card"><option value="menu">Regular menu</option><option value="hh">Happy Hour</option></select></label>
+          <label>Scenario <select id="qr-preview-scenario"><option value="live">Current restaurant hours</option><option value="preview">Not Happy Hour</option><option value="hh">Happy Hour</option><option value="kitchen">Kitchen closed, bar open</option></select></label>
+          <div class="floor-map-tabs" id="qr-preview-tabs"></div>
+          <div class="floor-map-canvas" id="qr-preview-map"></div>
+          <p id="qr-preview-status" role="status"></p>
+          <iframe id="qr-preview-frame" title="Customer QR preview" hidden style="width:100%;height:680px;border:1px solid var(--panel-border);border-radius:12px"></iframe>
+        </section>
       </header>
       <section class="panel staff-inbox" id="staff-inbox" aria-live="polite">
         <h2>Needs you now</h2>
@@ -37,5 +47,6 @@
     <script src="../staff-auth.js"></script>
     <script src="/yoshi.js"></script>
     <script src="../staff-home.js"></script>
+    <script src="/qr-preview.js"></script>
   </body>
 </html>
