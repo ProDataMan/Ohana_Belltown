@@ -172,12 +172,13 @@ final class QRVisitStore: @unchecked Sendable {
     /// one table's.
     func visits(from: Date, to: Date, table: String? = nil) -> [QRVisitSummary] {
         lock.lock()
-        defer { lock.unlock() }
         loadIfNeeded()
+        let snapshot = events
+        lock.unlock()
         let formatter = ISO8601DateFormatter()
 
         var byVisit: [String: [QRVisitEvent]] = [:]
-        for event in events {
+        for event in snapshot {
             byVisit[event.visitId, default: []].append(event)
         }
         // Start times per device, for "previous visits from this browser".
