@@ -1,5 +1,10 @@
+---
+name: ohana-dev
+description: Change and test the Ohana Belltown Swift/Vapor server, QR and Yoshi flows and shared UI safely.
+---
+
 # Reusable development skills
-Read AGENTS.md for mandatory workflow. Update this file when a phase discovers a reusable technique.
+Read AGENTS.md for the mandatory workflow and STATE.md for current state. Update this file when a session discovers a reusable technique.
 
 ## Swift/Vapor and persistence
 Inspect routes.swift, Auth.swift and relevant stores before adding routes. Use requireStaffAccess for staff-only operations, requireAdmin for administrative operations; entertainmentProvider is deliberately restricted. Test with isolated data; preserve existing JSON format and session behavior. Run cd server && swift test when available; inspect CI rather than claiming a run.

@@ -35,7 +35,7 @@ now historical background rather than the current plan.
 
 ## AI-assisted development and handoff
 
-Start with [AGENTS.md](AGENTS.md), then [HANDOFF.md](HANDOFF.md), [SPEC.md](SPEC.md) and [SKILLS.md](SKILLS.md). Model entry points: [Claude](CLAUDE.md), [Grok](GROK.md). Historical checkpoints: [development history](docs/development-handoff.md). Update and commit these records after each development phase.
+Start with [AGENTS.md](AGENTS.md), then [STATE.md](STATE.md), [SPEC.md](SPEC.md) and the [development skill](skills/ohana-dev/SKILL.md). Model entry points: [Claude](CLAUDE.md), [ChatGPT](CHATGPT.md), [Gemini](GEMINI.md), [Grok](GROK.md). History: [devlog/](devlog/). Follow the checkpoint steps in AGENTS.md after each session.
 
 ## Current status (2026-12-20)
 
