@@ -18,6 +18,7 @@ enum FacebookDataDeletion {
 
     private struct SignedRequestPayload: Decodable {
         var user_id: String
+        var algorithm: String
     }
 
     /// Verifies the `signed_request` Facebook POSTs (an HMAC-SHA256 of the
@@ -27,6 +28,13 @@ enum FacebookDataDeletion {
     static func parseUserId(signedRequest: String) throws -> String {
         guard let appSecret = Environment.get("FACEBOOK_OAUTH_APP_SECRET"), !appSecret.isEmpty else {
             throw OAuthConfigError.missingConfig("FACEBOOK_OAUTH_APP_SECRET is not set")
+        }
+        return try parseUserId(signedRequest: signedRequest, appSecret: appSecret)
+    }
+
+    static func parseUserId(signedRequest: String, appSecret: String) throws -> String {
+        guard !appSecret.isEmpty, signedRequest.utf8.count <= 8192 else {
+            throw Abort(.badRequest, reason: "Invalid signed request.")
         }
         let parts = signedRequest.split(separator: ".", maxSplits: 1).map(String.init)
         guard parts.count == 2,
@@ -38,6 +46,10 @@ enum FacebookDataDeletion {
         guard HMAC<SHA256>.isValidAuthenticationCode(signatureData, authenticating: Data(parts[1].utf8), using: key) else {
             throw Abort(.badRequest, reason: "signed_request failed signature verification.")
         }
-        return try JSONDecoder().decode(SignedRequestPayload.self, from: payloadData).user_id
+        let payload = try JSONDecoder().decode(SignedRequestPayload.self, from: payloadData)
+        guard payload.algorithm.uppercased() == "HMAC-SHA256", !payload.user_id.isEmpty else {
+            throw Abort(.badRequest, reason: "Invalid signed request payload.")
+        }
+        return payload.user_id
     }
 }
