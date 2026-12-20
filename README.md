@@ -33,6 +33,10 @@ now historical background rather than the current plan.
 [Design/UX recommendations](#high-impact-designux-recommendations) ·
 [Other docs](#other-docs-in-this-repo)
 
+## AI-assisted development and handoff
+
+Start with [AGENTS.md](AGENTS.md), then [HANDOFF.md](HANDOFF.md), [SPEC.md](SPEC.md) and [SKILLS.md](SKILLS.md). Model entry points: [Claude](CLAUDE.md), [Grok](GROK.md). Historical checkpoints: [development history](docs/development-handoff.md). Update and commit these records after each development phase.
+
 ## Current status (2026-12-20)
 
 See [current roadmap](docs/feature-roadmap.md) for the implementation/activation matrix. The staff home, staff inbox, reservation workflow, waitlist history and guest queue status, late-night menu routing, and event structured data are implemented. Reservations remain opt-in; payment and email delivery require production configuration. The default branch and main matched at the start of this review; main is the deployment branch. Runtime settings have not been independently verified.
