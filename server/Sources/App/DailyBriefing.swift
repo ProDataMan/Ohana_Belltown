@@ -45,13 +45,21 @@ enum DailyBriefing {
         let tickets = PosOrderStore.shared.orders(from: week, to: today)
         let insights = QRInsightsBuilder.build(visits: qr, from: week, to: today, menu: try? MenuStore.shared.get(), orders: tickets)
         add("QR visits", String(insights.totalVisits), "\(insights.returning.returningDevices) returning devices", "/qr-insights.html")
-        add("Happy Hour QR visits", String(insights.happyHour.visitsDuringHappyHour), "Recorded during configured report window", "/qr-insights.html")
+        add("Happy Hour QR visits", String(insights.happyHour.visitsDuringHappyHour), "Recorded during the QR report’s Happy Hour window", "/qr-insights.html")
         if let item = insights.items.max(by: { $0.visits < $1.visits }), item.visits > 0 {
             add("Most viewed dish", item.itemName, "\(item.visits) QR visits opened details", "/qr-insights.html")
             observations.append("\(item.itemName) attracted the most QR menu interest.")
         }
         if let item = insights.items.max(by: { $0.timesOrdered < $1.timesOrdered }), item.timesOrdered > 0 {
             add("Most ordered dish", item.itemName, "\(item.timesOrdered) imported tickets", "/pos-orders.html")
+        }
+        let priorTickets = PosOrderStore.shared.orders(from: prior, to: week)
+        let recentAmounts = tickets.compactMap(\.netSales)
+        let priorAmounts = priorTickets.compactMap(\.netSales)
+        if !recentAmounts.isEmpty && !priorAmounts.isEmpty {
+            let current = recentAmounts.reduce(0,+), previousSales = priorAmounts.reduce(0,+)
+            let detail = previousSales > 0 ? String(format: "%+.0f%% vs prior 7 days; import coverage may differ", (current-previousSales)/previousSales*100) : "Prior imported net sales not positive"
+            add("7-day imported sales", String(format: "$%.2f",current), detail, "/pos-orders.html")
         }
         let sync = PosOrderStore.shared.lastSync()
         for (label, start) in [("Today", today), ("Week to date", weekStart), ("Month to date", month)] {
@@ -79,6 +87,13 @@ enum DailyBriefing {
             add("Next entertainment", next.performerName, next.date, "/entertainment-admin.html")
             observations.append("Next recorded entertainment booking: \(next.performerName), \(next.date).")
         } else { observations.append("No upcoming entertainment booking is recorded.") }
+        add("Current loyalty punches", String(loyalty.reduce(0) { $0 + $1.punches }), "Outstanding punches on retained cards, not punches earned this week", "/loyalty-admin.html")
+        let campaigns = recent.reduce(into: [String:Int]()) { totals, day in
+            for (key,value) in day.campaignCounts { totals[key,default:0] += value }
+        }
+        if let campaign = campaigns.max(by: { $0.value < $1.value }), campaign.value > 0 {
+            add("Top tracked campaign", campaign.key, "\(campaign.value) visits", "/analytics.html")
+        }
         let sources = recent.reduce(into: [String:Int]()) { totals, day in
             for (key,value) in day.sourceCounts { totals[key,default:0] += value }
         }
