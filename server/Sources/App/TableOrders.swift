@@ -425,6 +425,21 @@ final class TableOrdersStore: @unchecked Sendable {
         return cancelled
     }
 
+    /// Remove account identity while retaining operational order details.
+    func eraseCustomerIdentity(customerId: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        try loadIfNeeded()
+        let previous = entries
+        for i in entries.indices where entries[i].customerId == customerId {
+            entries[i].customerId = nil
+            entries[i].customerName = nil
+            entries[i].customerPhotoURL = nil
+            entries[i].deviceId = nil
+        }
+        do { try persist() } catch { entries = previous; throw error }
+    }
+
     /// A signed-in customer's own past table orders, newest first.
     func ordersForCustomer(customerId: String) throws -> [TableOrderEntry] {
         lock.lock()
