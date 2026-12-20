@@ -5433,3 +5433,7 @@ h3.scan-feature-try {
 .staff-home .dashboard-metric:focus-visible, .staff-home summary:focus-visible { outline:2px solid var(--pink-text); outline-offset:3px; }
 .staff-home .weekly-report { white-space:pre-wrap; overflow-wrap:anywhere; }
 @media(max-width:480px) { .staff-home .dashboard-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .staff-home .dashboard-report-links { grid-template-columns:1fr; } }
+
+.staff-home #briefing-observations { padding-left:1.25rem; line-height:1.5; }
+.staff-home #briefing-observations li { margin:.45rem 0; }
+.staff-home #briefing-metrics .dashboard-metric strong { font-size:1.25rem; overflow-wrap:anywhere; }
