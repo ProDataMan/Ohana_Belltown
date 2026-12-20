@@ -34,6 +34,7 @@ func configure(_ app: Application) throws {
     LoyaltyStore.shared.configure(dataDirectory: dataDirectory)
     UserStore.shared.configure(dataDirectory: dataDirectory)
     CustomerUserStore.shared.configure(dataDirectory: dataDirectory)
+    DeletionReceiptStore.shared.configure(dataDirectory: dataDirectory)
     AnalyticsStore.shared.configure(dataDirectory: dataDirectory)
     WaitlistStore.shared.configure(dataDirectory: dataDirectory)
     ReservationStore.shared.configure(dataDirectory: dataDirectory)
