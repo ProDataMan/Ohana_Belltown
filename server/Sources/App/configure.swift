@@ -54,6 +54,7 @@ func configure(_ app: Application) throws {
     PosOrderStore.shared.configure(dataDirectory: dataDirectory)
     BusinessHoursStore.shared.configure(dataDirectory: dataDirectory)
     DailySpecialsStore.shared.configure(dataDirectory: dataDirectory)
+    DailyReportStore.shared.configure(dataDirectory: dataDirectory)
     InstagramPostsStore.shared.configure(dataDirectory: dataDirectory)
 
     app.routes.defaultMaxBodySize = "10mb"
@@ -74,6 +75,7 @@ func configure(_ app: Application) throws {
         HeartlandSync.schedule(app)
         FeedbackDigest.schedule(app)
         WeeklyDigest.schedule(app)
+        DailyReportJob.schedule(app)
         ReservationEmails.scheduleReminders(app)
         Task { await LightNotifier.shared.configureFromEnvironment() }
         LightNotifier.scheduleReadyPoll(app)

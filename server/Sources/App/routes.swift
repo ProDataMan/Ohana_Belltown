@@ -240,6 +240,7 @@ struct MenuItemUpdateRequest: Content {
 }
 
 func routes(_ app: Application) throws {
+    registerDailyReportRoutes(app)
     try registerAuthRoutes(app)
     try registerCustomerAuthRoutes(app)
     try registerOAuthRoutes(app)

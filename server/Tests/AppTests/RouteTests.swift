@@ -48,6 +48,7 @@ final class RouteTests: XCTestCase {
         BusinessHoursStore.shared.configure(dataDirectory: tempDir.path)
         DailySpecialsStore.shared.configure(dataDirectory: tempDir.path)
         InstagramPostsStore.shared.configure(dataDirectory: tempDir.path)
+        DailyReportStore.shared.configure(dataDirectory: tempDir.path)
     }
 
     override func tearDown() async throws {
@@ -3149,6 +3150,72 @@ final class RouteTests: XCTestCase {
             XCTAssertEqual(res.headers.first(name: .cacheControl), "no-store")
             XCTAssertNotNil(try? JSONSerialization.jsonObject(with: Data(res.body.string.utf8)), "returns JSON")
         }
+    }
+
+    // MARK: Daily video report
+
+    func testDailyReportFailedRenderIsRecordedAndStillHasItsPage() async throws {
+        setenv("DAILY_REPORT_TOOL", tempDir.appendingPathComponent("missing-render.py").path, 1)
+        defer { unsetenv("DAILY_REPORT_TOOL") }
+        let record = await DailyReportJob.buildNow(app)
+        XCTAssertEqual(record?.status, "failed")
+        XCTAssertFalse(record?.error?.isEmpty ?? true)
+        let day = try XCTUnwrap(record?.day)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: DailyReportStore.shared.directory(for: day).appendingPathComponent("report.json").path))
+        let token = try XCTUnwrap(record?.token)
+        try await app.test(.GET, "r/\(token)") { res async in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertTrue(res.body.string.contains("couldn't be built"))
+        }
+    }
+
+    func testDailyReportLinksArePrivateEscapedAndExpire() throws {
+        let day = "2026-12-26"
+        let directory = DailyReportStore.shared.directory(for: day)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var report = DailyReportBuilder.build(inputs: DailyReportInputs(), now: Date())
+        report.topViewed = [DailyReportDish(name: "<b>Spam & Eggs</b>", count: 3, detail: "3 tables opened it", image: nil)]
+        try JSONEncoder().encode(report).write(to: directory.appendingPathComponent("report.json"))
+        try Data("fake video".utf8).write(to: directory.appendingPathComponent("report.mp4"))
+        try DailyReportStore.shared.upsert(DailyReportRecord(day: day, token: "good-token", status: "built", error: nil, builtAt: "x",
+                                                              emailedAt: nil, expiresAt: "2999-01-01T00:00:00Z", seconds: 90))
+        try DailyReportStore.shared.upsert(DailyReportRecord(day: "2026-11-01", token: "old-token", status: "built", error: nil, builtAt: "x",
+                                                              emailedAt: nil, expiresAt: "2026-12-01T00:00:00Z", seconds: 90))
+        try app.test(.GET, "r/good-token") { res in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertEqual(res.headers.first(name: .cacheControl), "no-store")
+            XCTAssertEqual(res.headers.first(name: "X-Robots-Tag"), "noindex, nofollow")
+            XCTAssertTrue(res.body.string.contains("&lt;b&gt;Spam &amp; Eggs&lt;/b&gt;"))
+            XCTAssertFalse(res.body.string.contains("<b>Spam"))
+            XCTAssertTrue(res.body.string.contains("/r/good-token/report.mp4"))
+        }
+        try app.test(.GET, "r/good-token/report.mp4") { res in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertEqual(res.headers.first(name: .cacheControl), "no-store")
+        }
+        try app.test(.GET, "r/good-token/report.json") { res in XCTAssertEqual(res.status, .notFound) }
+        try app.test(.GET, "r/nope") { res in XCTAssertEqual(res.status, .notFound) }
+        try app.test(.GET, "r/old-token") { res in XCTAssertEqual(res.status, .notFound) }
+        try app.test(.GET, "r/old-token/report.mp4") { res in XCTAssertEqual(res.status, .notFound) }
+    }
+
+    func testDailyReportAdminRoutes() throws {
+        try app.test(.GET, "api/daily-reports") { res in XCTAssertTrue([.unauthorized, .forbidden].contains(res.status)) }
+        try app.test(.POST, "api/daily-reports/build") { res in XCTAssertTrue([.unauthorized, .forbidden].contains(res.status)) }
+        let cookie = try bootstrapAdminCookie()
+        try app.test(.GET, "api/daily-reports", headers: ["Cookie": cookie]) { res in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertTrue(res.body.string.contains("\"enabled\":true"))
+        }
+        try app.test(.PUT, "api/daily-reports/settings", headers: ["Cookie": cookie, "Content-Type": "application/json"],
+                     body: ByteBuffer(string: #"{"enabled":true,"recipients":["not an email"]}"#)) { res in
+            XCTAssertEqual(res.status, .badRequest)
+        }
+        try app.test(.PUT, "api/daily-reports/settings", headers: ["Cookie": cookie, "Content-Type": "application/json"],
+                     body: ByteBuffer(string: #"{"enabled":false,"recipients":[" Owner@Example.com "]}"#)) { res in
+            XCTAssertEqual(res.status, .ok)
+        }
+        XCTAssertEqual(DailyReportStore.shared.settings(), DailyReportSettings(enabled: false, recipients: ["owner@example.com"]))
     }
 }
 
