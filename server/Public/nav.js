@@ -1343,6 +1343,18 @@ function startStaffCompetitorPhotoAlerts() {
     visit.started = true;
     send('start', { source: visit.source, page: window.location.pathname });
   }
+  // Guests who scanned at a table don't need "Order Online": it's ChowNow
+  // pickup and delivery (16 table guests tapped it, Dec 2026). Their header
+  // and bottom-bar button points to today's deals instead.
+  if (visit.table && ['table', 'happy-hour-card'].includes(visit.source)) {
+    document.querySelectorAll('a.nav-order-btn, a.mobile-cta-order').forEach((link) => {
+      link.href = '/specials';
+      link.removeAttribute('target');
+      link.removeAttribute('rel');
+      link.textContent = link.classList.contains('mobile-cta-order') ? 'Deals' : "Today's Deals";
+      link.dataset.atTable = '1';
+    });
+  }
   send('page', { page: window.location.pathname });
   if (!visit.firstAt) {
     visit.firstAt = Date.now();
@@ -1350,12 +1362,14 @@ function startStaffCompetitorPhotoAlerts() {
   }
   scheduleReviewPrompt();
 
-  // A Google review nudge, at the moment a guest is most likely happy to
-  // leave one: 25 minutes into a QR visit (their food has come). Once per
-  // visit, and not again on this phone for 30 days after it's shown, or
-  // ever once they've tapped through to leave one.
+  // A Google review nudge, once their food has likely come: 15 minutes into
+  // a QR visit (it was 25, and most phones had left the menu by then: only 4
+  // shown in two months, Dec 2026). A guest who comes back to the menu later
+  // in the visit sees it right away, since the wait counts from the scan.
+  // Once per visit, and not again on this phone for 30 days after it's
+  // shown, or ever once they've tapped through to leave one.
   function scheduleReviewPrompt() {
-    const REVIEW_AFTER_MS = 25 * 60 * 1000;
+    const REVIEW_AFTER_MS = 15 * 60 * 1000;
     const REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJXUznpU0VkFQRcc35QzkAM7w';
     try {
       if (localStorage.getItem('ohana_reviewed')) return;

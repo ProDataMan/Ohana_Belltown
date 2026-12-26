@@ -500,7 +500,7 @@ function renderSearchElsewhere(query, resultCount) {
       if (category.section === window.MENU_SECTION || !SECTION_PAGES[category.section]) continue;
       for (const item of category.items || []) {
         if (item.available === false) continue;
-        if (`${item.name} ${item.description || ''}`.toLowerCase().includes(query)) {
+        if (matchesSearch(`${item.name} ${item.description || ''}`.toLowerCase(), query)) {
           matches.push({ item, section: category.section });
         }
       }
@@ -555,6 +555,25 @@ function applySearchFromUrl() {
   input.dispatchEvent(new Event('input'));
 }
 
+/// Searches for things Ohana doesn't call by that name also match the
+/// closest dishes: guests searched "ramen" and "noodles" (Dec 2026), and
+/// the noodle dishes are the Nabeyaki Udon and Yakisoba (saimin is in the
+/// list too, in case it joins the menu).
+const SEARCH_ALSO = {
+  ramen: ['udon', 'yakisoba', 'saimin'],
+  noodle: ['udon', 'yakisoba', 'saimin'],
+  noodles: ['udon', 'yakisoba', 'saimin'],
+  pho: ['udon', 'saimin'],
+  soup: ['udon', 'saimin', 'miso'],
+  nabe: ['nabeyaki'],
+};
+function searchTerms(query) {
+  return [query, ...(SEARCH_ALSO[query] || [])];
+}
+function matchesSearch(text, query) {
+  return searchTerms(query).some((term) => text.includes(term));
+}
+
 /// Returns how many items matched, so a search that found nothing can be
 /// reported as such (see the empty-search report on /qr-insights.html).
 function filterMenu(query) {
@@ -568,7 +587,7 @@ function filterMenu(query) {
 
     items.forEach((item) => {
       const haystack = item.dataset.search || '';
-      const matchesQuery = !query || haystack.includes(query);
+      const matchesQuery = !query || matchesSearch(haystack, query);
       const itemTags = (item.dataset.tags || '').split(',').filter(Boolean);
       const matchesTag = !activeTagFilter || itemTags.includes(activeTagFilter);
       const matches = matchesQuery && matchesTag;
@@ -1735,18 +1754,26 @@ async function showScanFeaturePopup() {
   // (Not after the kitchen closes: no food to order.)
   const deal = !hh.barOnly && !seen(dealKey) && todayDeals.length ? todayDeals[0] : null;
 
-  // The "Try our ___" pitch: once per QR visit per menu page. The Happy Hour
-  // pitches mention Happy Hour prices, so not on that page outside it.
-  const shownKey = `ohana_scan_feature_shown:${visit.id}:${window.MENU_SECTION}`;
-  const pitchAllowed = !(window.MENU_SECTION === 'happy_hour' && !hh.on);
+  // The "Try our ___" pitch: once per QR visit (not per menu page: the plain
+  // dish popups were shown ~250 times and tapped twice, Dec 2026), only when
+  // there's no deal today, and delivered by Yoshi, whose popups guests do
+  // tap. The Happy Hour pitches mention Happy Hour prices, so not on that
+  // page outside it.
+  const shownKey = `ohana_scan_feature_shown:${visit.id}`;
+  const pitchAllowed = !deal && !(window.MENU_SECTION === 'happy_hour' && !hh.on);
   const featured = pitchAllowed && !seen(shownKey)
     ? itemsByIndex.map((entry, index) => ({ ...entry, index })).filter(({ item }) => item.scanPitch && item.available !== false)
     : [];
   if (!storageWorks || (!deal && !featured.length)) return;
-  if (deal) mark(dealKey);
-  if (featured.length) mark(shownKey);
+  if (!deal) {
+    mark(shownKey);
+    await showYoshiPitch(featured[Math.floor(Math.random() * featured.length)]);
+    return;
+  }
+  mark(dealKey);
 
-  const pick = featured.length ? featured[Math.floor(Math.random() * featured.length)] : null;
+  // From here on it's the deal card alone.
+  const pick = null;
   const others = pick ? featured.filter((f) => f !== pick) : [];
   const item = pick ? pick.item : null;
   const showPrice = item && item.price != null && (Boolean(getTableId()) || getPriceViewFlag() || customerLoggedIn);
@@ -1845,6 +1872,25 @@ async function showScanFeaturePopup() {
     btn.addEventListener('click', () => open(featured.find((f) => f.index === Number(btn.dataset.index))));
   });
   (overlay.querySelector('.scan-deal-see') || overlay.querySelector('.scan-feature-see'))?.focus();
+}
+
+/// Yoshi presents one "Try our ___" dish: his line, the dish's pitch (and
+/// price where prices show), and a button that opens the dish.
+async function showYoshiPitch(pick) {
+  const item = pick.item;
+  const showPrice = item.price != null && (Boolean(getTableId()) || getPriceViewFlag() || customerLoggedIn);
+  const choice = await showYoshiCard({
+    line: `Try our ${item.name}, brah!`,
+    audioUrl: null,
+    pose: 'yoshi-cheer',
+    note: `${escapeHtml(item.scanPitch)}${showPrice ? ` <strong>$${Number(item.price).toFixed(2)}</strong>` : ''}`,
+    primary: `Show me the ${item.name}`,
+    secondary: 'Maybe later',
+    feature: item.name,
+  });
+  if (choice !== 'primary') return;
+  trackVisit('feature-tap', { itemName: item.name });
+  openItemModal(pick.index);
 }
 
 async function loadMenu() {

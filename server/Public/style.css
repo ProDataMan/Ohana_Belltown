@@ -3798,7 +3798,7 @@ h3.scan-feature-try {
   font-size: 0.85rem;
 }
 
-/* The Google review nudge, 25 minutes into a QR visit (nav.js). */
+/* The Google review nudge, 15 minutes into a QR visit (nav.js). */
 .review-prompt {
   position: fixed;
   left: 16px;
