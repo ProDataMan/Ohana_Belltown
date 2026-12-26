@@ -1,10 +1,17 @@
 name: Check server image builds
 
 # Builds the server's Docker image (including the daily video report's
-# renderer check) without pushing or deploying it. Run by hand on a branch
-# before publishing changes to the Dockerfile or server/Tools.
+# renderer check) without pushing or deploying it, whenever the working
+# branch changes the Dockerfile or server/Tools, so a broken image is caught
+# before main.
 on:
   workflow_dispatch:
+  push:
+    branches: [migration/react-cms]
+    paths:
+      - server/Dockerfile
+      - server/Tools/**
+      - .github/workflows/image-check.yml
 
 permissions:
   contents: read
