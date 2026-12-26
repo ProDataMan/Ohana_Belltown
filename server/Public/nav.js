@@ -260,6 +260,7 @@ window.OHANA_STAFF_GROUPS = [
     blurb: 'How the site is doing',
     pages: [
       { href: '/analytics.html', label: 'Analytics', desc: 'Visitors, taps, sharing, feedback', admin: true, badge: 'feedback' },
+      { href: '/daily-reports.html', label: 'Daily Video Report', desc: 'Yesterday as a short video, emailed at noon', admin: true },
       { href: '/qr-insights.html', label: 'QR Insights', desc: 'Table scans, popular dishes, Yoshi', admin: true },
       { href: '/qr-visits.html', label: 'QR Visits', desc: 'Each table visit, step by step', admin: true },
       { href: '/pos-orders.html', label: 'POS Orders', desc: 'Register tickets compared with the site', admin: true },

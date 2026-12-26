@@ -1646,6 +1646,7 @@ func routes(_ app: Application) throws {
         ("qr-visits.html", "staff/qr-visits.html", true),
         ("qr-insights.html", "staff/qr-insights.html", true),
         ("pos-orders.html", "staff/pos-orders.html", true),
+        ("daily-reports.html", "staff/daily-reports.html", true),
         ("hours-admin.html", "staff/hours-admin.html", true),
         ("daily-specials-admin.html", "staff/daily-specials-admin.html", true),
         ("instagram-admin.html", "staff/instagram-admin.html", false),

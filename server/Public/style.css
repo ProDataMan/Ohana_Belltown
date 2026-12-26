@@ -5571,3 +5571,9 @@ h3.scan-feature-try {
 :root[data-theme="system"] input, :root[data-theme="system"] select, :root[data-theme="system"] textarea { background: #1b1523; color: var(--text); border-color: var(--panel-border); }
 :root[data-theme="system"] .data-table th { background: #2b2336; color: var(--text); }
 }
+
+/* Daily Video Report staff page (daily-reports.js). */
+.link-button { background: none; border: 0; padding: 0; color: var(--pink-text); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.dr-report { border-top: 1px solid var(--panel-border); padding: 0.6rem 0; }
+.dr-report p { margin: 0.3rem 0; }
+.dr-report .link-button { margin-left: 0.8rem; }

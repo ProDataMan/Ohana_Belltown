@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Daily Video Report — Ohana Belltown</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <p class="eyebrow">Ohana Belltown — Staff</p>
+        <h1>Daily Video Report</h1>
+        <p>Every day at <strong>noon</strong>, a 2–3 minute video about yesterday: QR scans, sales, busy hours, top dishes, what to stock up on, dishes to rotate, and a suggested special. It's emailed as a private link that works for 30 days, so you can text or forward it. Numbers only, never guest names or phone numbers.</p>
+        <p class="admin-link"><a href="/staff">&larr; Staff home</a></p>
+        <nav class="staff-tools-nav" aria-label="Staff pages"></nav>
+      </header>
+
+      <section class="panel">
+        <h2>Reports</h2>
+        <p><button type="button" id="dr-build" class="cta-button">Build yesterday's report now</button></p>
+        <p id="dr-status" class="hint" role="status"></p>
+        <div id="dr-list"><p class="hint">Loading…</p></div>
+      </section>
+
+      <section class="panel">
+        <h2>Who gets it</h2>
+        <form id="dr-settings">
+          <label class="featured-toggle"><input type="checkbox" id="dr-enabled" /> Build and email the report every day</label>
+          <label for="dr-recipients">Email addresses, one per line</label>
+          <textarea id="dr-recipients" rows="4" placeholder="Leave empty to send to every admin with an email address"></textarea>
+          <p class="hint">Until the ohanasushigrill.com domain is verified in Resend, emails only reach the website owner's address. Forward the link from there.</p>
+          <button type="submit" class="cta-button secondary">Save</button>
+          <span id="dr-saved" class="hint" role="status"></span>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h2>Getting sales into the report</h2>
+        <p>Until the Heartland API key arrives, sales come from a CSV upload. If nothing is uploaded by <strong>10:30am</strong>, you get a reminder email.</p>
+        <ol>
+          <li>In Heartland (Genius), open <strong>Reports</strong> and run a ticket or item report for yesterday.</li>
+          <li>Export it as <strong>CSV</strong>.</li>
+          <li>Upload it on <a href="/pos-orders.html">POS Orders</a> before <strong>11:30am</strong>.</li>
+        </ol>
+        <p class="hint">Uploaded late? Press "Build yesterday's report now" above and the same link updates.</p>
+      </section>
+    </main>
+    <script src="../nav.js"></script>
+    <script src="../daily-reports.js"></script>
+  </body>
+</html>

@@ -21,7 +21,7 @@
   const pages = groups.flatMap(g => g.pages);
   const can = href => pages.some(p => p.href === href);
   const reportPages = groups.find(g => g.id === 'reports')?.pages || [];
-  const primary = ['/analytics.html','/qr-insights.html','/pos-orders.html'];
+  const primary = ['/daily-reports.html','/analytics.html','/qr-insights.html','/pos-orders.html'];
   const tile = p => `<a class="staff-tile" href="${p.href}"><span class="staff-tile-label">${esc(p.label)}</span><span class="staff-tile-desc">${esc(p.desc || '')}</span></a>`;
   document.getElementById('dashboard-report-links').innerHTML = primary.map(h => reportPages.find(p => p.href === h)).filter(Boolean).map(tile).join('');
   document.getElementById('dashboard-reports').hidden = !reportPages.length;

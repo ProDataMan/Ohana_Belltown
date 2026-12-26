@@ -8,6 +8,7 @@ Replaced at every checkpoint (on `development/autonomous-maintenance` until PR #
 
 - **main** is live and deploys to Azure. PR #2 and `feature/handoff-standard` were merged into `migration/react-cms` and published on 2026-12-26.
 - Large-party threshold set by the owner: **6 or more** (FAQ, catering, and the reservation form).
+- Daily video report (2026-12-26): built at 11:30, emailed at noon, private `/r/<token>` links, staff page `/daily-reports.html`. Sales slides need Heartland tickets (CSV upload until the API key arrives).
 - QR report follow-ups published 2026-12-26: menu search synonyms (ramen → udon/yakisoba), one popup per QR visit (deal card or Yoshi pitch), "Today's Deals" instead of Order Online for table guests, review card at 15 minutes.
 - Light is the default theme; dark (footer Appearance control) now covers every fixed light background via the generated block at the end of `style.css`.
 

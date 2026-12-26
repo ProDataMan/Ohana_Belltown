@@ -1,0 +1,22 @@
+name: Check server image builds
+
+# Builds the server's Docker image (including the daily video report's
+# renderer check) without pushing or deploying it. Run by hand on a branch
+# before publishing changes to the Dockerfile or server/Tools.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: ./server
+          push: false
