@@ -273,6 +273,13 @@ enum DailyReportJob {
         return record
     }
 
+    private final class TimeoutFlag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = false
+        func set() { lock.lock(); value = true; lock.unlock() }
+        var isSet: Bool { lock.lock(); defer { lock.unlock() }; return value }
+    }
+
     private struct RenderResult {
         var ok: Bool
         var error: String?
@@ -301,7 +308,8 @@ enum DailyReportJob {
             DispatchQueue.global(qos: .utility).async {
                 let process = Process()
                 process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-                process.arguments = [paths.python] + arguments
+                // Low priority, so the website stays quick while it renders.
+                process.arguments = ["nice", "-n", "10", paths.python] + arguments
                 _ = FileManager.default.createFile(atPath: logURL.path, contents: nil)
                 guard let log = try? FileHandle(forWritingTo: logURL) else {
                     continuation.resume(returning: RenderResult(ok: false, error: "Couldn't write render.log"))
@@ -315,7 +323,13 @@ enum DailyReportJob {
                     continuation.resume(returning: RenderResult(ok: false, error: "Couldn't start the video tool: \(error)"))
                     return
                 }
-                let timer = DispatchWorkItem { if process.isRunning { process.terminate() } }
+                let timedOut = TimeoutFlag()
+                let timer = DispatchWorkItem {
+                    if process.isRunning {
+                        timedOut.set()
+                        process.terminate()
+                    }
+                }
                 DispatchQueue.global().asyncAfter(deadline: .now() + renderTimeout, execute: timer)
                 process.waitUntilExit()
                 timer.cancel()
@@ -326,8 +340,14 @@ enum DailyReportJob {
                     let summary = output.split(separator: "\n").last.flatMap { try? JSONDecoder().decode([String: Double].self, from: Data($0.utf8)) }
                     continuation.resume(returning: RenderResult(ok: true, error: nil, seconds: summary?["seconds"]))
                 } else {
-                    let reason = process.terminationReason == .uncaughtSignal ? "Video build took over 10 minutes and was stopped." : output
-                        .split(separator: "\n").filter { !$0.contains("Warning") && !$0.contains("from piper") }.suffix(3).joined(separator: " ")
+                    let reason: String
+                    if timedOut.isSet {
+                        reason = "Video build took over 10 minutes and was stopped."
+                    } else if process.terminationReason == .uncaughtSignal {
+                        reason = "Video build was stopped by the system (signal \(process.terminationStatus)), most likely out of memory."
+                    } else {
+                        reason = output.split(separator: "\n").filter { !$0.contains("Warning") && !$0.contains("from piper") }.suffix(3).joined(separator: " ")
+                    }
                     continuation.resume(returning: RenderResult(ok: false, error: reason.isEmpty ? "Video tool exited with \(process.terminationStatus)" : reason))
                 }
             }

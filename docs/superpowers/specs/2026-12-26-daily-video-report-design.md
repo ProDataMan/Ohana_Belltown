@@ -106,7 +106,7 @@ All insight text comes from fixed rules, not an AI model. The Anthropic key isn'
   - spoken with piper-tts and the en_US-lessac-medium voice;
   - the voice model is stored in the image.
 - **Output:**
-  - an MP4 at 1080×1920, portrait, for phones;
+  - an MP4, portrait, for phones: 1080×1920 at first, changed to 720×1280 on launch day, because the server (0.25 vCPU, 0.5 GB) couldn't encode 1080p in its memory;
   - an MP3 of the narration only;
   - a poster image.
 - **Container image:** the runtime image adds `ffmpeg`, `python3`, matplotlib, piper-tts and the voice model. It grows by about 250–350 MB. The server calls the script as a child process, with a time limit of 10 minutes.

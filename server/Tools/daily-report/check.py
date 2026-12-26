@@ -28,7 +28,7 @@ for name, low, high in [("sample", 45, 240), ("empty", 3, 60)]:
         duration = re.search(r"Duration: (\d+):(\d+):([\d.]+)", probe)
         seconds = int(duration[1]) * 3600 + int(duration[2]) * 60 + float(duration[3]) if duration else 0
         problems = []
-        if "1080x1920" not in probe: problems.append("not 1080x1920")
+        if "720x1280" not in probe: problems.append("not 720x1280")
         if "Audio: aac" not in probe: problems.append("no AAC audio")
         if not low <= seconds <= high: problems.append(f"duration {seconds:.1f}s outside {low}-{high}s")
         for f in ["report.mp3", "poster.jpg"]:

@@ -4,7 +4,7 @@
     python3 render.py report.json OUTDIR --voice en_US-lessac-medium.onnx
         [--ffmpeg PATH] [--images PUBLIC_DIR]
 
-Writes OUTDIR/report.mp4 (1080x1920, H.264 + AAC, 30 fps), report.mp3 (the
+Writes OUTDIR/report.mp4 (720x1280, H.264 + AAC, 30 fps; laid out at 1080x1920), report.mp3 (the
 narration alone) and poster.jpg. Each slide lasts as long as its narration
 plus a short pause. Bars grow, numbers count up, and Yoshi bounces in, all
 in the first second or so of a slide. After that the frame stays still and
@@ -16,6 +16,7 @@ import argparse
 import io
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -467,43 +468,75 @@ class Renderer:
 
 # ---------- audio ----------
 
+MAX_PHRASE = 55  # characters; the speech model's memory grows with phrase length
+
+
+def phrases(text):
+    """Split narration into short phrases: sentences, then long sentences at
+    commas. Returns (phrase, pause seconds after it)."""
+    out = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+        if not sentence:
+            continue
+        parts = re.split(r"(?<=,)\s+", sentence) if len(sentence) > MAX_PHRASE else [sentence]
+        chunk = ""
+        for part in parts:
+            if chunk and len(chunk) + 1 + len(part) > MAX_PHRASE:
+                out.append((chunk, 0.12))
+                chunk = part
+            else:
+                chunk = f"{chunk} {part}".strip()
+        if chunk:
+            out.append((chunk, 0.3))
+    if out:
+        out[-1] = (out[-1][0], 0.0)
+    return out
+
+
 def speak(voice, text):
     text = plain(text)
     for pattern, repl in SAY:
         text = re.sub(pattern, repl, text)
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as w:
-        voice.synthesize_wav(text, w, syn_config=SPEAK_CONFIG)
-    buf.seek(0)
-    with wave.open(buf, "rb") as r:
-        return r.getframerate(), r.readframes(r.getnframes())
+    rate, pcm = None, bytearray()
+    for phrase, pause in phrases(text):
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            voice.synthesize_wav(phrase, w, syn_config=SPEAK_CONFIG)
+        buf.seek(0)
+        with wave.open(buf, "rb") as r:
+            rate = r.getframerate()
+            pcm += r.readframes(r.getnframes())
+        pcm += bytes(int(rate * pause) * 2)
+    return rate or 22050, bytes(pcm)
 
 
 SPEAK_CONFIG = None
+OUT_W, OUT_H = 720, 1280  # encoded size; frames are laid out at 1080x1920
 
 
-def main():
+def narrate(report, voice_path, wav_path):
+    """Speak every slide into one WAV; return each slide's length in seconds.
+
+    Runs in its own process (see main), so the speech model's memory is
+    handed back before the video is encoded: the server has 0.5 GB in all.
+    """
     global SPEAK_CONFIG
-    parser = argparse.ArgumentParser()
-    parser.add_argument("report")
-    parser.add_argument("outdir")
-    parser.add_argument("--voice", required=True)
-    parser.add_argument("--ffmpeg", default=None)
-    parser.add_argument("--images", default=None)
-    args = parser.parse_args()
+    import onnxruntime
 
-    ffmpeg = args.ffmpeg or shutil.which("ffmpeg")
-    if not ffmpeg:
-        fail("ffmpeg not found")
-    if not Path(args.voice).exists():
-        fail(f"voice model not found: {args.voice}")
-    try:
-        report = json.loads(Path(args.report).read_text())
-    except Exception as error:
-        fail(f"could not read report: {error}")
-    if not report.get("slides"):
-        fail("report has no slides")
+    original_options = onnxruntime.SessionOptions
 
+    def one_thread_options():
+        # One thread and no memory arena: onnxruntime otherwise starts a
+        # thread per host core and spins them, burning CPU the container
+        # doesn't have.
+        options = original_options()
+        options.intra_op_num_threads = 1
+        options.inter_op_num_threads = 1
+        options.enable_cpu_mem_arena = False
+        options.enable_mem_pattern = False
+        return options
+
+    onnxruntime.SessionOptions = one_thread_options
     try:
         from piper_tts import PiperVoice
         from piper_tts.config import SynthesisConfig
@@ -513,38 +546,76 @@ def main():
             from piper.config import SynthesisConfig
         except ImportError:
             fail("piper-tts is not installed")
-    voice = PiperVoice.load(args.voice)
+    voice = PiperVoice.load(voice_path)
     SPEAK_CONFIG = SynthesisConfig(length_scale=1.05)
+    rate, durations = None, []
+    with wave.open(str(wav_path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        for slide in report["slides"]:
+            clip_rate, frames = speak(voice, slide["narration"])
+            if rate is None:
+                rate = clip_rate
+                out.setframerate(rate)
+            lead, tail = int(rate * 0.4) * 2, int(rate * 0.7) * 2
+            out.writeframes(bytes(lead) + frames + bytes(tail))
+            durations.append((lead + len(frames) + tail) / 2 / rate)
+    return durations
 
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("report")
+    parser.add_argument("outdir")
+    parser.add_argument("--voice", required=True)
+    parser.add_argument("--ffmpeg", default=None)
+    parser.add_argument("--images", default=None)
+    parser.add_argument("--narrate-to", default=None, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+
+    if not Path(args.voice).exists():
+        fail(f"voice model not found: {args.voice}")
+    try:
+        report = json.loads(Path(args.report).read_text())
+    except Exception as error:
+        fail(f"could not read report: {error}")
+    if not report.get("slides"):
+        fail("report has no slides")
+
+    if args.narrate_to:
+        durations = narrate(report, args.voice, Path(args.narrate_to) / "narration.wav")
+        (Path(args.narrate_to) / "durations.json").write_text(json.dumps(durations))
+        return
+
+    ffmpeg = args.ffmpeg or shutil.which("ffmpeg")
+    if not ffmpeg:
+        fail("ffmpeg not found")
     out = Path(args.outdir)
     out.mkdir(parents=True, exist_ok=True)
 
-    # Narration, one clip per slide, with a pause either side.
-    rate, pcm, durations = None, bytearray(), []
-    for slide in report["slides"]:
-        clip_rate, frames = speak(voice, slide["narration"])
-        rate = rate or clip_rate
-        lead, tail = int(rate * 0.4) * 2, int(rate * 0.7) * 2
-        clip = bytes(lead) + frames + bytes(tail)
-        pcm += clip
-        durations.append(len(clip) / 2 / rate)
-
     with tempfile.TemporaryDirectory() as tmp:
+        spoken = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), args.report, args.outdir, "--voice", args.voice, "--narrate-to", tmp],
+            capture_output=True, text=True,
+            # Hand freed memory straight back to the system between phrases.
+            env={**os.environ, "MALLOC_ARENA_MAX": "1", "MALLOC_TRIM_THRESHOLD_": "0"},
+        )
+        if spoken.returncode != 0:
+            fail("narration failed: " + spoken.stderr.strip()[-400:])
         wav_path = Path(tmp) / "narration.wav"
-        with wave.open(str(wav_path), "wb") as w:
-            w.setnchannels(1)
-            w.setsampwidth(2)
-            w.setframerate(rate)
-            w.writeframes(bytes(pcm))
+        durations = json.loads((Path(tmp) / "durations.json").read_text())
 
         renderer = Renderer(report, args.images)
+        # Picture first, on its own: with the audio as a second input,
+        # ffmpeg queues raw frames while it lines the two up, which took
+        # ~600 MB. The sound is added in a second, copy-only pass.
+        silent_tmp = Path(tmp) / "picture.mp4"
         video_tmp = out / "report.tmp.mp4"
         encoder = subprocess.Popen(
-            [ffmpeg, "-y", "-loglevel", "error",
-             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-             "-i", str(wav_path),
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "27", "-pix_fmt", "yuv420p",
-             "-c:a", "aac", "-b:a", "96k", "-shortest", "-movflags", "+faststart", str(video_tmp)],
+            [ffmpeg, "-y", "-loglevel", "error", "-threads", "1",
+             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{OUT_W}x{OUT_H}", "-r", str(FPS), "-i", "-",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p",
+             "-x264-params", "threads=1:rc-lookahead=10", str(silent_tmp)],
             stdin=subprocess.PIPE,
         )
         poster = None
@@ -557,7 +628,7 @@ def main():
                     t = n / FPS
                     if t < animate_for or still is None:
                         frame = renderer.frame(index, t)
-                        data = frame.tobytes()
+                        data = frame.resize((OUT_W, OUT_H), Image.BILINEAR).tobytes()
                         if t >= animate_for:
                             still = data
                         if index == 0 and poster is None and t >= animate_for - 0.05:
@@ -571,6 +642,12 @@ def main():
             encoder.stdin.close()
         if encoder.wait() != 0:
             fail("ffmpeg failed to encode the video")
+        muxed = subprocess.run(
+            [ffmpeg, "-y", "-loglevel", "error", "-threads", "1", "-i", str(silent_tmp), "-i", str(wav_path),
+             "-c:v", "copy", "-c:a", "aac", "-b:a", "96k", "-shortest", "-movflags", "+faststart", str(video_tmp)]
+        )
+        if muxed.returncode != 0:
+            fail("ffmpeg failed to add the narration to the video")
         video_tmp.replace(out / "report.mp4")
 
         mp3 = subprocess.run(
@@ -578,7 +655,7 @@ def main():
         )
         if mp3.returncode != 0:
             fail("ffmpeg failed to encode the MP3")
-    (poster or renderer.frame(0, 3.0)).convert("RGB").save(out / "poster.jpg", quality=85)
+    (poster or renderer.frame(0, 3.0)).convert("RGB").resize((OUT_W, OUT_H), Image.LANCZOS).save(out / "poster.jpg", quality=85)
     print(json.dumps({"seconds": round(sum(durations), 1), "slides": len(durations)}))
 
 
