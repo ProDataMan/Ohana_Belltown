@@ -1,0 +1,53 @@
+{
+ "day": "2026-12-23",
+ "weekday": "Tuesday",
+ "dayLabel": "Tuesday, December 23",
+ "generatedAt": "2026-12-20T19:30:00Z",
+ "glance": [
+  {
+   "label": "QR visits",
+   "value": "0",
+   "previous": "Last Tue: 0",
+   "change": null
+  }
+ ],
+ "qrByHour": [],
+ "ticketsByHour": [],
+ "peakHourLabel": null,
+ "ahead": [],
+ "largeParties": [],
+ "topViewed": [],
+ "topOrdered": [],
+ "rising": [],
+ "stockUp": [],
+ "rotation": [],
+ "noPhotoViewed": [],
+ "emptySearches": [],
+ "quietTables": [],
+ "mood": {
+  "feedbackCount": 0,
+  "averageRating": null,
+  "byCategory": [],
+  "reviewPromptShown": 0,
+  "reviewPromptTapped": 0
+ },
+ "special": null,
+ "todayHours": "Closed today",
+ "todayDeals": [],
+ "notes": [
+  "No sales were imported for this day.",
+  "No QR visits were recorded."
+ ],
+ "slides": [
+  {
+   "kind": "glance",
+   "title": "Tue at a glance",
+   "narration": "Aloha! No QR menu visits were recorded."
+  },
+  {
+   "kind": "outro",
+   "title": "Mahalo!",
+   "narration": "That's the report."
+  }
+ ]
+}
