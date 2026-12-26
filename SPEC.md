@@ -2,7 +2,7 @@
 Updated 2026-12-20. See README.md for detailed routes and architecture; docs/feature-roadmap.md distinguishes implementation from activation.
 
 ## Product and architecture
-Seattle Belltown restaurant website, not the closed Issaquah location. Swift 6/Vapor server in server/Sources/App; browser HTML/JS/CSS in server/Public; JSON stores and persistent sessions on Azure Files; Azure Container Apps, GHCR and GitHub Actions deploy from main. Preserve historical migration documents as history.
+Seattle Belltown restaurant website (Ohana has one location). Swift 6/Vapor server in server/Sources/App; browser HTML/JS/CSS in server/Public; JSON stores and persistent sessions on Azure Files; Azure Container Apps, GHCR and GitHub Actions deploy from main. Preserve historical migration documents as history.
 
 ## Existing capabilities
 Public menus, specials, events, loyalty punch cards, waitlist, reservations (opt-in), shop and gift cards; staff dashboard, menu/event editing, order queue, floor map, training, analytics and role-filtered tools. QR smart landing uses restaurant business hours and table IDs; Yoshi shows contextual messages and offers. Payment and email production configuration are separate from code completion.
