@@ -121,6 +121,8 @@
     const [y, m, d] = state.date.split('-').map(Number);
     const dayText = new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     $('reserve-summary').innerHTML = `<strong>${state.party} ${state.party === 1 ? 'guest' : 'guests'}</strong> · ${esc(dayText)} at <strong>${esc(slot.textContent)}</strong>`;
+    // Parties of 6+ get the large-party policy (FAQ #large-parties).
+    $('reserve-large-party').hidden = state.party < 6;
     $('reserve-step-who').hidden = false;
     $('reserve-step-who').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     setTimeout(() => $('reserve-name').focus({ preventScroll: true }), 400);

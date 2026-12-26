@@ -27,12 +27,13 @@ if (window.ohanaPreview) {
 // Shared customer/staff appearance preference.
 (() => {
   const key = 'ohana_appearance';
-  let preference = 'system';
-  try { preference = localStorage.getItem(key) || 'system'; } catch {}
-  if (!['system','light','dark'].includes(preference)) preference = 'system';
+  // Light unless the person picks otherwise: dark is opt-in, since some
+  // pages still have light-only boxes. "System" follows the phone's setting.
+  let preference = 'light';
+  try { preference = localStorage.getItem(key) || 'light'; } catch {}
+  if (!['system','light','dark'].includes(preference)) preference = 'light';
   const apply = value => {
-    if (value === 'system') delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme = value;
+    document.documentElement.dataset.theme = value;
   };
   apply(preference);
   const mount = () => {
@@ -42,7 +43,7 @@ if (window.ohanaPreview) {
     label.textContent = 'Appearance ';
     const select = document.createElement('select');
     select.setAttribute('aria-label', 'Color appearance');
-    for (const value of ['system','light','dark']) {
+    for (const value of ['light','dark','system']) {
       const option = document.createElement('option');
       option.value = value;
       option.textContent = value[0].toUpperCase() + value.slice(1);

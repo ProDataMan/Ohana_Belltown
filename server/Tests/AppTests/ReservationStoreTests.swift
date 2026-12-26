@@ -41,10 +41,18 @@ final class ReservationStoreTests: XCTestCase {
     }
 
     func testClosedDaysAndBlockedDatesHaveNoTimes() throws {
+        // Saving hours drops dates already past (by the real clock), so the
+        // closed day is tomorrow, not a fixed date that turns into the past.
+        var pacific = Calendar(identifier: .gregorian)
+        pacific.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let now = Date()
+        let tomorrow = pacific.date(byAdding: .day, value: 1, to: now)!
+        let parts = pacific.dateComponents([.year, .month, .day], from: tomorrow)
+        let closedDay = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
         var hours = BusinessHoursData.initial
-        hours.exceptions = [HoursException(date: "2026-12-25", closed: true, note: "Christmas")]
+        hours.exceptions = [HoursException(date: closedDay, closed: true, note: "Closed for a day")]
         _ = try BusinessHoursStore.shared.save(hours)
-        XCTAssertEqual(ReservationStore.shared.availability(date: "2026-12-25", partySize: 2, now: friNoon).unavailableReason, "We're closed that day.")
+        XCTAssertEqual(ReservationStore.shared.availability(date: closedDay, partySize: 2, now: now).unavailableReason, "We're closed that day.")
         var settings = ReservationStore.shared.getSettings()
         settings.blockedDates = [ReservationBlockedDate(date: "2026-12-12", note: "Private party")]
         _ = try ReservationStore.shared.saveSettings(settings)

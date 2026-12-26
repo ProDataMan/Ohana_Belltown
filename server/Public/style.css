@@ -1209,7 +1209,7 @@ select {
   width: 36px;
   object-fit: contain;
   border-radius: 8px;
-  background: var(--panel);
+  background: #fff;
 }
 
 .nav-toggle {
@@ -1226,7 +1226,7 @@ select {
   display: block;
   width: 22px;
   height: 2px;
-  background: var(--panel);
+  background: #fff;
 }
 
 .site-nav {
@@ -5397,7 +5397,7 @@ h3.scan-feature-try {
   --purple: #a98be8;
   --gradient-brand: linear-gradient(92deg, #b90058, #59368f);
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { 
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] { 
   color-scheme: dark;
   --paper: #17131e;
   --panel: #241d2e;
@@ -5437,3 +5437,30 @@ h3.scan-feature-try {
 .staff-home #briefing-observations { padding-left:1.25rem; line-height:1.5; }
 .staff-home #briefing-observations li { margin:.45rem 0; }
 .staff-home #briefing-metrics .dashboard-metric strong { font-size:1.25rem; overflow-wrap:anywhere; }
+
+/* Dark theme: boxes that use fixed light backgrounds get dark versions, so
+   their (theme-coloured) text stays readable. Dark is opt-in from the
+   footer's Appearance control; light is the default (nav.js). */
+:root[data-theme="dark"] .staff-inbox-clear { background: #1f3a2b; color: #d9f5e3; }
+:root[data-theme="dark"] .staff-inbox-list .is-urgent a { background: #3a1a2a; color: var(--text); }
+:root[data-theme="dark"] .weekly-report { background: #2b2336; color: var(--text); }
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .staff-inbox-clear { background: #1f3a2b; color: #d9f5e3; }
+  :root[data-theme="system"] .staff-inbox-list .is-urgent a { background: #3a1a2a; color: var(--text); }
+  :root[data-theme="system"] .weekly-report { background: #2b2336; color: var(--text); }
+}
+
+/* Staff home on phones: the fixed Alerts pill sits top-right, so keep the
+   greeting clear of it. */
+@media (max-width: 860px) {
+  .staff-home h1 { padding-right: 7.5rem; }
+}
+
+/* A cta-button inside an .admin-link line keeps its white text (the
+   .admin-link pink would otherwise land on the pink button). */
+.admin-link a.cta-button { color: #fff; text-decoration: none; }
+
+/* Yoshi's cream closed note keeps dark text in every theme, so its links
+   use the darker light-theme pink instead of the dark theme's pale one. */
+.closed-yoshi a { color: #b3005a; }

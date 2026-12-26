@@ -37,7 +37,9 @@ now historical background rather than the current plan.
 
 Start with [AGENTS.md](AGENTS.md), then [STATE.md](STATE.md), [SPEC.md](SPEC.md) and the [development skill](skills/ohana-dev/SKILL.md). Model entry points: [Claude](CLAUDE.md), [ChatGPT](CHATGPT.md), [Gemini](GEMINI.md), [Grok](GROK.md). History: [devlog/](devlog/). Follow the checkpoint steps in AGENTS.md after each session.
 
-## Current status (2026-12-20)
+## Current status (2026-12-26)
+
+PR #2 (`development/autonomous-maintenance`) and `feature/handoff-standard` were merged and deployed on 2026-12-26: CI test gates (a Swift test job now runs before every deploy), the staff command center and admin daily briefing, customer data-deletion hardening, the large-party policy (parties of **6 or more**: one check, up to 5 cards or cash, 20% gratuity, two-hour table; on `/faq#large-parties`, `/catering`, and shown on `/reservations` when a party of 6+ picks a time), and the appearance control. **Light is the default theme**; dark is opt-in from the footer's Appearance control ("System" follows the phone). The automatic dark theme only applies when someone picks System, because many boxes still use fixed light backgrounds that the dark theme doesn't restyle yet. Fixed in dark mode at merge: the header logo tile and menu button (were dark on dark), the staff "All caught up" box, urgent inbox items, the weekly report, and Yoshi's closed-note links. Also fixed: the staff home's "Alerts on" pill covering the greeting on phones, the pink-on-pink "View Customer Website" button, and a reservation test that broke once its hard-coded Christmas 2026 date passed (it now uses tomorrow).
 
 See [current roadmap](docs/feature-roadmap.md) for the implementation/activation matrix. The staff home, staff inbox, reservation workflow, waitlist history and guest queue status, late-night menu routing, and event structured data are implemented. Reservations remain opt-in; payment and email delivery require production configuration. The default branch and main matched at the start of this review; main is the deployment branch. Runtime settings have not been independently verified.
 
