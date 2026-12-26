@@ -8,17 +8,17 @@ Replaced at every checkpoint (on `development/autonomous-maintenance` until PR #
 
 - **main** is live and deploys to Azure. PR #2 and `feature/handoff-standard` were merged into `migration/react-cms` and published on 2026-12-26.
 - Large-party threshold set by the owner: **6 or more** (FAQ, catering, and the reservation form).
-- Light is the default theme; dark is opt-in (footer Appearance control) until the remaining fixed light backgrounds in `style.css` get dark versions.
+- Light is the default theme; dark (footer Appearance control) now covers every fixed light background via the generated block at the end of `style.css`.
 
 ## Verified vs not
 
 - Verified: CI on 9dd01c8; 2026-12-26 local run of all 419 Swift tests; browser checks of the staff home (light and dark, phone and desktop), the home page in dark mode, the FAQ large-party section, and the party-of-6 note on /reservations.
 - Verified locally 2026-12-26: a signed-in staff preview of `/scan` → menu → drinks added no QR visit events, menu engagement, table orders or analytics.
-- Not verified: dark theme on every page (many fixed light backgrounds remain, so dark is opt-in); full HTTP deletion integration; supported Facebook Graph version; in-flight write races. Don't claim full deletion or Meta approval.
+- Not verified: dark theme on pages with inline light styles in their HTML; full HTTP deletion integration; supported Facebook Graph version; in-flight write races. Don't claim full deletion or Meta approval.
 
 ## Next action
 
-Add dashboard and preview-isolation regression tests, then check that preview navigation causes no live orders, analytics or storage leaks. **Success:** new tests pass in PR CI and a browser check shows no mutations from staff preview.
+Owner items only (see Blockers). Optional: decide whether dark mode should follow the phone by default (change the default in nav.js from `light` to `system`).
 
 ## Blockers (owner)
 

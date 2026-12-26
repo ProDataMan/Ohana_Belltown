@@ -5464,3 +5464,110 @@ h3.scan-feature-try {
 /* Yoshi's cream closed note keeps dark text in every theme, so its links
    use the darker light-theme pink instead of the dark theme's pale one. */
 .closed-yoshi a { color: #b3005a; }
+
+
+/* ==== Dark theme overrides (generated) ==== */
+/* Made by a script from the light-background rules above: each fixed light
+   background gets a dark tint of the same colour with theme text, ink turns
+   light, and a few status colours get brighter versions. Screen only, so
+   printing stays as designed. Regenerate rather than hand-edit. */
+@media screen {
+:root[data-theme="dark"] { --ink: #f5edf9; --ink-soft: #d9cbe3; }
+:root[data-theme="dark"] .staff-edit-link:hover { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .error { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .hint code { background: #4d4654; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] button.secondary:hover { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .edit-item-highlight { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .photo-upload-btn:hover, :root[data-theme="dark"] .photo-google-btn:hover { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .nav-dropdown-menu a:hover, :root[data-theme="dark"] .nav-dropdown-menu a.active { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .cta-button.secondary:hover { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .item-tag-badge { background: #4d4654; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .item-modifiers { background: #4f4856; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .item-choice-group { background: #4f4856; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .shop-card-photo-placeholder { background: #4d4654; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .pill { background: #4d4654; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .pill-approved { background: #494852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .pill-denied { background: #4f4654; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .pill-warning { background: #4f4751; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .scan-feature-close { background: rgba(36, 29, 46, 0.92); color: var(--text); }
+:root[data-theme="dark"] .happy-hour-notice { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .feedback-line.unread { background: #504954; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .daily-deals li.today { background: #504756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .share-when { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .yoshi-when { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .yoshi-sound { background: rgba(36, 29, 46, 0.92); color: var(--text); }
+:root[data-theme="dark"] .yoshi-mini-bubble { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .closed-yoshi { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .training-tip { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .phone-screen { background: #4f4855; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .staff-tile { background: #4f4855; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .time-slot:hover { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .reserve-summary { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .res-card.is-request { background: #504953; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .dish-picker-option:hover, :root[data-theme="dark"] .dish-picker-option.is-active { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .staff-inbox-list .is-urgent a { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .staff-inbox-clear { background: #4c4955; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .weekly-report { background: #4f4855; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .site-header, :root[data-theme="dark"] .site-nav, :root[data-theme="dark"] .mobile-cta-bar, :root[data-theme="dark"] .site-footer, :root[data-theme="dark"] .places-photos { background: #0f0b15; }
+:root[data-theme="dark"] .sold-out-badge { background: #4a3f56; }
+:root[data-theme="dark"] .order-btn-active { color: #14101c; }
+:root[data-theme="dark"] .status-ok, :root[data-theme="dark"] .hours-open, :root[data-theme="dark"] .thumb-mark-reviewed-btn { color: #6fdc96; }
+:root[data-theme="dark"] .status-error, :root[data-theme="dark"] .item-choice-group-error, :root[data-theme="dark"] .item-modifiers-error { color: #ff8f8f; }
+:root[data-theme="dark"] .pill-approved { color: #8ff0b0; }
+:root[data-theme="dark"] .pill-denied, :root[data-theme="dark"] .error { color: #ffb0b0; }
+:root[data-theme="dark"] .window-sub { color: #c9a8ff; }
+:root[data-theme="dark"] .print-url, :root[data-theme="dark"] .window-name { color: var(--pink-text); }
+:root[data-theme="dark"] .closed-yoshi a, :root[data-theme="dark"] .training-tip a, :root[data-theme="dark"] .yoshi-mini-bubble a { color: var(--pink-text); }
+:root[data-theme="dark"] input, :root[data-theme="dark"] select, :root[data-theme="dark"] textarea { background: #1b1523; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="dark"] .data-table th { background: #2b2336; color: var(--text); }
+}
+@media screen and (prefers-color-scheme: dark) {
+:root[data-theme="system"] { --ink: #f5edf9; --ink-soft: #d9cbe3; }
+:root[data-theme="system"] .staff-edit-link:hover { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .error { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .hint code { background: #4d4654; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] button.secondary:hover { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .edit-item-highlight { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .photo-upload-btn:hover, :root[data-theme="system"] .photo-google-btn:hover { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .nav-dropdown-menu a:hover, :root[data-theme="system"] .nav-dropdown-menu a.active { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .cta-button.secondary:hover { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .item-tag-badge { background: #4d4654; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .item-modifiers { background: #4f4856; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .item-choice-group { background: #4f4856; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .shop-card-photo-placeholder { background: #4d4654; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .pill { background: #4d4654; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .pill-approved { background: #494852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .pill-denied { background: #4f4654; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .pill-warning { background: #4f4751; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .scan-feature-close { background: rgba(36, 29, 46, 0.92); color: var(--text); }
+:root[data-theme="system"] .happy-hour-notice { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .feedback-line.unread { background: #504954; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .daily-deals li.today { background: #504756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .share-when { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .yoshi-when { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .yoshi-sound { background: rgba(36, 29, 46, 0.92); color: var(--text); }
+:root[data-theme="system"] .yoshi-mini-bubble { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .closed-yoshi { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .training-tip { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .phone-screen { background: #4f4855; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .staff-tile { background: #4f4855; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .time-slot:hover { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .reserve-summary { background: #504852; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .res-card.is-request { background: #504953; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .dish-picker-option:hover, :root[data-theme="system"] .dish-picker-option.is-active { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .staff-inbox-list .is-urgent a { background: #4f4756; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .staff-inbox-clear { background: #4c4955; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .weekly-report { background: #4f4855; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .site-header, :root[data-theme="system"] .site-nav, :root[data-theme="system"] .mobile-cta-bar, :root[data-theme="system"] .site-footer, :root[data-theme="system"] .places-photos { background: #0f0b15; }
+:root[data-theme="system"] .sold-out-badge { background: #4a3f56; }
+:root[data-theme="system"] .order-btn-active { color: #14101c; }
+:root[data-theme="system"] .status-ok, :root[data-theme="system"] .hours-open, :root[data-theme="system"] .thumb-mark-reviewed-btn { color: #6fdc96; }
+:root[data-theme="system"] .status-error, :root[data-theme="system"] .item-choice-group-error, :root[data-theme="system"] .item-modifiers-error { color: #ff8f8f; }
+:root[data-theme="system"] .pill-approved { color: #8ff0b0; }
+:root[data-theme="system"] .pill-denied, :root[data-theme="system"] .error { color: #ffb0b0; }
+:root[data-theme="system"] .window-sub { color: #c9a8ff; }
+:root[data-theme="system"] .print-url, :root[data-theme="system"] .window-name { color: var(--pink-text); }
+:root[data-theme="system"] .closed-yoshi a, :root[data-theme="system"] .training-tip a, :root[data-theme="system"] .yoshi-mini-bubble a { color: var(--pink-text); }
+:root[data-theme="system"] input, :root[data-theme="system"] select, :root[data-theme="system"] textarea { background: #1b1523; color: var(--text); border-color: var(--panel-border); }
+:root[data-theme="system"] .data-table th { background: #2b2336; color: var(--text); }
+}

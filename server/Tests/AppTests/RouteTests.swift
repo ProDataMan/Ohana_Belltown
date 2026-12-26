@@ -3075,7 +3075,83 @@ final class RouteTests: XCTestCase {
         }
         fatalError("no matching weekday found within a week — should never happen")
     }
+
+    // MARK: Staff preview isolation and the admin daily briefing
+
+    private func bootstrapAdminCookie() throws -> String {
+        var cookie: String?
+        try app.test(.POST, "api/auth/bootstrap", headers: ["Content-Type": "application/json"],
+                     body: ByteBuffer(string: #"{"username":"admin1","displayName":"Admin","password":"adminpass"}"#)) { res in
+            if let cookies = res.headers.setCookie?.all, let (name, value) = cookies.first {
+                cookie = "\(name)=\(value.string)"
+            }
+        }
+        guard let cookie else { throw Abort(.internalServerError, reason: "no session cookie from bootstrap") }
+        return cookie
+    }
+
+    func testStaffPreviewScanIsNotCountedButCarriesThePreviewFlag() throws {
+        let admin = try bootstrapAdminCookie()
+        try app.test(.GET, "scan?table=7&staffPreview=1", headers: ["Cookie": admin]) { res in
+            XCTAssertEqual(res.status, .seeOther)
+            XCTAssertTrue(res.headers.first(name: .location)?.contains("staffPreview=1") == true, "the preview flag rides along to the menu")
+        }
+        // Without a staff login the flag is ignored: it can't be used to hide real scans.
+        try app.test(.GET, "scan?table=8&staffPreview=1") { res in
+            XCTAssertFalse(res.headers.first(name: .location)?.contains("staffPreview=1") == true)
+        }
+        try app.test(.GET, "api/analytics/summary?days=1", headers: ["Cookie": admin]) { res in
+            let summary = try res.content.decode(AnalyticsSummary.self)
+            XCTAssertNil(summary.qrScans.first { $0.table == "7" }, "a signed-in staff preview is not a scan")
+            XCTAssertEqual(summary.qrScans.first { $0.table == "8" }?.count, 1, "a guest adding staffPreview=1 still counts")
+        }
+    }
+
+    func testStaffPreviewCannotPlaceTableOrders() throws {
+        let body = ByteBuffer(string: #"{"tableId":"7","itemName":"Spam Musubi"}"#)
+        try app.test(.POST, "api/table-orders", headers: [
+            "Content-Type": "application/json",
+            "Referer": "https://www.ohanasushigrill.com/menu?staffPreview=1&table=7",
+        ], body: body) { res in
+            XCTAssertEqual(res.status, .forbidden)
+        }
+        // Control: the same order without the preview Referer is accepted and shows up for staff.
+        try app.test(.POST, "api/table-orders", headers: ["Content-Type": "application/json"],
+                     body: ByteBuffer(string: #"{"tableId":"7","itemName":"Poke Bowl"}"#)) { res in
+            XCTAssertEqual(res.status, .ok)
+        }
+        try app.test(.GET, "api/table-orders/dashboard", headers: ["Cookie": try bootstrapAdminCookie()]) { res in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertTrue(res.body.string.contains("Poke Bowl"))
+            XCTAssertFalse(res.body.string.contains("Spam Musubi"), "the preview order was never queued for staff")
+        }
+    }
+
+    func testDailyBriefingIsAdminOnlyAndNotCached() throws {
+        try app.test(.GET, "api/reports/daily") { res in
+            XCTAssertTrue([.unauthorized, .forbidden].contains(res.status), "signed-out visitors get nothing")
+        }
+        let admin = try bootstrapAdminCookie()
+        try app.test(.POST, "api/users", headers: ["Content-Type": "application/json", "Cookie": admin],
+                     body: ByteBuffer(string: #"{"username":"employee1","displayName":"Employee","password":"employeepass","role":"employee"}"#)) { res in
+            XCTAssertEqual(res.status, .ok)
+        }
+        var employee: String?
+        try app.test(.POST, "api/auth/login", headers: ["Content-Type": "application/json"],
+                     body: ByteBuffer(string: #"{"username":"employee1","password":"employeepass"}"#)) { res in
+            if let cookies = res.headers.setCookie?.all, let (name, value) = cookies.first { employee = "\(name)=\(value.string)" }
+        }
+        try app.test(.GET, "api/reports/daily", headers: ["Cookie": employee ?? ""]) { res in
+            XCTAssertEqual(res.status, .forbidden, "employees don't see the business briefing")
+        }
+        try app.test(.GET, "api/reports/daily", headers: ["Cookie": admin]) { res in
+            XCTAssertEqual(res.status, .ok)
+            XCTAssertEqual(res.headers.first(name: .cacheControl), "no-store")
+            XCTAssertNotNil(try? JSONSerialization.jsonObject(with: Data(res.body.string.utf8)), "returns JSON")
+        }
+    }
 }
+
 
 struct DefaultUserAgentMiddleware: AsyncMiddleware {
     static let phone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
