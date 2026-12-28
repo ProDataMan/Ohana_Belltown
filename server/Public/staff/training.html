@@ -54,6 +54,12 @@
 
         <h2>Do this week</h2>
         <ol class="todo-list">
+          <li data-todo="heartland">
+            <label><input type="checkbox" /> <strong>Get Heartland sales into the reports (daily upload now, API key for later)</strong></label>
+            <p>The noon Daily Video Report can't show tickets, sales, top sellers or what to reorder until the site has Heartland's sales. Until Heartland gives us an API key, someone uploads yesterday's sales each morning.</p>
+            <p class="todo-how"><strong>Every morning, by 11:30:</strong> hrpos.heartland.us &rarr; Reports &rarr; a report listing each item with its ticket and table (<em>Ticket Detail</em> or <em>Item Sales by Ticket</em>) &rarr; date = yesterday &rarr; Export &rarr; CSV &rarr; upload it on <a href="/pos-orders.html">POS Orders</a>.</p>
+            <p class="todo-how"><strong>Once:</strong> email HPOSSupport@heartland.us (or call 1-833-844-4767, press 1 then 1) and ask them to enable API integrations and issue a read-only location API key for location <strong>8312056005</strong>. The exact wording is on <a href="/help.html#heartland">Help &rarr; Heartland sales</a>.</p>
+          </li>
           <li data-todo="resend">
             <label><input type="checkbox" /> <strong>Turn on guest emails: verify ohanasushigrill.com in Resend</strong></label>
             <p>The email key is in place, but Resend won't send for our domain until three DNS records are added. Until then, guests get <em>no</em> sign-up confirmations, password resets, birthday emails or "free roll ready" emails, and you get no Monday report. Checked today: still not verified.</p>
@@ -131,10 +137,6 @@
 
         <h2>When you're ready (optional)</h2>
         <ol class="todo-list">
-          <li data-todo="heartland">
-            <label><input type="checkbox" /> <strong>Connect the Heartland POS</strong></label>
-            <p>Lets the reports show what guests actually <em>ordered</em> after looking at a dish or meeting Yoshi. Needs Heartland's API key and partner key, which nobody has handed over yet.</p>
-          </li>
           <li data-todo="ordering">
             <label><input type="checkbox" /> <strong>Decide when to turn on table ordering</strong></label>
             <p>The site is in <em>menu only</em> mode: guests browse, but the "Add to order" buttons are off. Ordering from the table is built and tested; turning it on is a staff-page switch once servers are ready to watch for orders.</p>

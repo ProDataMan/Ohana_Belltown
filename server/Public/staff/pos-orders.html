@@ -30,7 +30,7 @@
           <summary><strong>How to turn on the automatic import</strong></summary>
           <ol class="pos-steps">
             <li>Log in to the Heartland Restaurant <strong>Admin Portal</strong> as an owner or manager.</li>
-            <li>Choose the Ohana Belltown <strong>location</strong>, then <strong>Integrations</strong> in the left menu.</li>
+            <li>Choose the Ohana Belltown <strong>location</strong>, then <strong>Integrations</strong> in the left menu. (On our account the API option is greyed out, so Heartland support has to turn it on: see <a href="/help.html#heartland">Help &rarr; Heartland sales</a> for what to send them.)</li>
             <li>Click <strong>New</strong> (or the + button), set <strong>Integration Type</strong> to <strong>API</strong>, make sure <strong>Active</strong> is checked, and click <strong>Save</strong>.</li>
             <li>Copy the key that appears in the <strong>API Key</strong> field. Treat it like a password.</li>
             <li>If the Integrations page won't create a key, or asks you to pick a partner from a list, contact Heartland Restaurant support and ask for "a location API key for our own reporting integration, read-only access to closed orders and rooms/tables (API v2)". Also ask whether a <strong>partner key</strong> is required for the API's <code>authentication</code> header; if they give you one, it goes in <code>HEARTLAND_PARTNER_KEY</code>.</li>
@@ -41,6 +41,7 @@
 
       <section class="panel">
         <h2>Upload a CSV export</h2>
+        <p class="hint"><strong>Until the API key arrives, upload yesterday's sales here every morning by 11:30</strong> so the noon Daily Video Report includes them. Step by step: <a href="/help.html#heartland">Help &rarr; Heartland sales</a>.</p>
         <p class="hint">Works without the API key, and for backfilling. One row per item sold, with at least: an item name, a date/time, and a ticket (check) number or table. Quantity, price, guest count and close time are used if present. Uploading the same days again updates them instead of double counting.</p>
         <details>
           <summary><strong>How to export from Heartland</strong></summary>

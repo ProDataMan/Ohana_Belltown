@@ -45,7 +45,8 @@
         <ul>
           <li><a href="/analytics.html">Analytics</a>: visitors, taps, sharing, guest feedback. <a href="#analytics">Details</a></li>
           <li><a href="/qr-insights.html">QR Insights</a> and <a href="/qr-visits.html">QR Visits</a>: table scans, popular dishes, searches, Yoshi.</li>
-          <li><a href="/pos-orders.html">POS Orders</a>: register tickets compared with the site (needs the Heartland keys).</li>
+          <li><a href="/daily-reports.html">Daily Video Report</a>: the noon video about yesterday, with every link.</li>
+          <li><a href="/pos-orders.html">POS Orders</a>: upload yesterday's Heartland sales here each morning until the Heartland API key arrives. <a href="#heartland">Step by step</a></li>
           <li><a href="/competitor-pricing-admin.html">Competitor Pricing</a>: our prices vs. nearby restaurants. <a href="#competitor-pricing">Details</a></li>
         </ul>
         <h3>Store and team</h3>
@@ -274,6 +275,30 @@
           <li>"Menu Items Missing a Price/Photo" — each row links straight to that item's editor</li>
           <li>Competitor Menu Pricing summary</li>
         </ul>
+      </section>
+
+      <section class="panel" id="heartland">
+        <h2>Heartland sales: daily export and the API key</h2>
+        <p>The reports (and the noon <a href="/daily-reports.html">Daily Video Report</a>) can only show what was actually <em>sold</em> once the site has Heartland's tickets. There are two ways in: an automatic import once Heartland gives us an API key, and, until then, a CSV file uploaded by hand each morning.</p>
+
+        <h3>Every morning until the API key arrives (about 2 minutes)</h3>
+        <ol>
+          <li>Log in at <strong>hrpos.heartland.us</strong> (the Genius admin portal). Use your own login; it texts a code to your phone. Pick <strong>Ohana - Belltown</strong> at the top right.</li>
+          <li>Open <strong>Reports</strong> and choose a report that lists <strong>each item with its ticket number and table</strong>. Names vary by version; look for <em>Ticket Detail</em> or <em>Item Sales by Ticket</em>.</li>
+          <li>Set the date to <strong>yesterday</strong> and click <strong>Export</strong> &rarr; <strong>CSV</strong>.</li>
+          <li>Open <a href="/pos-orders.html">POS Orders</a> on this site &rarr; <strong>Upload a CSV export</strong> &rarr; choose the file &rarr; <strong>Upload</strong>.</li>
+          <li>Do it by <strong>11:30am</strong>: the daily report is built at 11:30 and emailed at noon. If nothing has been uploaded by 10:30, admins get a reminder email.</li>
+        </ol>
+        <p class="hint">The file needs at least an item name, a date/time, and a ticket (check) number or table. Quantity, price, guest count and close time are used if they're there. Uploading the same day twice updates it; nothing is counted twice. If the file is rejected, the message lists the columns it found: send that message (or the file) to whoever runs the website so the importer can learn that report. Guest names, phones and card details are never kept.</p>
+
+        <h3>Getting the API key (once)</h3>
+        <p>In the Genius portal, <em>Location Setup &rarr; Integration Setup</em> has the API option greyed out, so Heartland support has to turn it on. Email or call them:</p>
+        <ul>
+          <li><strong>Email</strong> <strong>HPOSSupport@heartland.us</strong> from the address on the Genius account, subject <em>"Ohana - Belltown: please enable API integration / issue location API key"</em>. Say: the Integration Type is greyed out; please enable API integrations and issue a <strong>read-only location API key</strong> for the Heartland Restaurant API v2 (api.hrpos.heartland.us) with access to closed tickets/orders, items and rooms/tables; it's for our own website reporting, not a third-party vendor; and tell us if a <strong>Partner Key</strong> is also needed. Also ask whether Genius can <strong>email a daily ticket/item CSV</strong> automatically each morning. Include <strong>Location Number 8312056005</strong> and a callback number.</li>
+          <li><strong>Or call</strong> 1-833-844-4767, press 1, then 1 (open 24/7). Ask for Restaurant / Genius POS support, not card processing.</li>
+          <li>If they offer a "partner program", say we're the merchant, not a software vendor, and only need a location API key for our own reporting.</li>
+        </ul>
+        <p>When the key (and partner key, if any) arrives, send it <strong>privately</strong> to whoever runs the website; don't put it in a group text. It's added to the server as <code>HEARTLAND_API_KEY</code> (and <code>HEARTLAND_PARTNER_KEY</code>). After that, <a href="/pos-orders.html">POS Orders</a> shows "API connected", tickets import by themselves every day at 4:30am, and the morning upload is no longer needed.</p>
       </section>
 
       <section class="panel" id="customer-accounts">

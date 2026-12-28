@@ -27,6 +27,7 @@ now historical background rather than the current plan.
 [What's shipped](#whats-shipped) ·
 [Known gaps](#known-gaps--not-yet-implemented) ·
 [Payment Processing](#payment-processing-square) ·
+[Heartland sales: daily export & API key](#heartland-sales-daily-export-and-api-key) ·
 [Google/Apple/Facebook Sign-In setup](#setting-up-googleapplefacebook-sign-in) ·
 [Local development](#local-development) ·
 [Suggestions for future development](#suggestions-for-future-development) ·
@@ -537,6 +538,21 @@ Square for this site's web purchases is unresolved (Echelon doesn't publish
 pricing) — see `docs/payment-processing-plan.md` for the full comparison,
 what's verified about each, and exactly what to ask Echelon for before
 deciding whether to switch.
+
+## Heartland sales: daily export and API key
+
+The reports, QR Insights' "looked at vs. ordered", and the noon Daily Video Report need Heartland's in-restaurant tickets. They come in two ways (code: `HeartlandSync`, `PosCSVImport`, page `/pos-orders.html`). The same steps, written for staff, are on **Help → Heartland sales** (`/help.html#heartland`), and the job is item 1 on the Staff Training to-do list.
+
+**Daily CSV export (until the API key arrives, about 2 minutes, by 11:30am Pacific):**
+
+1. Log in at hrpos.heartland.us (Genius admin portal; each login texts a 2FA code, so use a personal or reports-only user, not a shared one) and pick **Ohana - Belltown**.
+2. **Reports** → a ticket-level report listing each item with its ticket number and table (*Ticket Detail* / *Item Sales by Ticket*; names vary by version).
+3. Date = yesterday → **Export → CSV**.
+4. Upload at `/pos-orders.html` → **Upload a CSV export**. The daily report is built at 11:30 and emailed at noon; admins get a reminder at 10:30 if nothing is imported for yesterday.
+
+Required columns: item name, date/time (Opened/Date), ticket/check number or table. Used when present: quantity, net sales/price, guests, closed time, voided, cost. Re-uploading a day updates it instead of double counting. A rejected file's error lists the columns found; send a sample so the importer can learn that layout. Names, phones and payment details are dropped at import.
+
+**API key (once):** the Genius portal's Integration Setup has the API type greyed out, so Heartland support must enable it. Email HPOSSupport@heartland.us from the account's admin email (or call 1-833-844-4767, press 1 then 1, 24/7, Restaurant/Genius POS support), subject "Ohana - Belltown: please enable API integration / issue location API key", asking for a read-only location API key for Heartland Restaurant API v2 (`api.hrpos.heartland.us`) with access to closed tickets/orders, items and rooms/tables, for in-house reporting (we're the merchant, not a vendor); whether a Partner Key is also needed; and whether Genius can email a daily ticket/item CSV. Include the location number (8312056005) and a callback number. When it arrives, set the Container App secrets `HEARTLAND_API_KEY` (and `HEARTLAND_PARTNER_KEY` if issued); `/pos-orders.html` then shows "API connected", the import runs daily at 4:30am Pacific, and the morning upload stops being needed.
 
 ## Setting up Google/Apple/Facebook Sign-In
 
