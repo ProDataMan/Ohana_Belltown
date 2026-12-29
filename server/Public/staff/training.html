@@ -41,6 +41,7 @@
           <a href="#printing">11 · Printing</a>
           <a href="#reports">12 · Reports</a>
           <a href="#more">13 · Everything else</a>
+          <a href="#table-help">14 · Table requests</a>
           <a href="#checklist">Checklist</a>
         </nav>
       </header>
@@ -72,7 +73,7 @@
           </li>
           <li data-todo="host">
             <label><input type="checkbox" /> <strong>Set up the host-stand phone or tablet for waitlist alerts</strong></label>
-            <p>People have been joining the waitlist and nobody knew. Now every logged-in staff phone announces new parties and reminds every 15 minutes, but only if one is on, logged in, plugged in and showing the site. The same phone now also calls out table requests ("Table 12 would like the check") and unhappy guests, and guests only see the <strong>Need something?</strong> button while a staff phone is listening.</p>
+            <p>People have been joining the waitlist and nobody knew. Now every logged-in staff phone announces new parties and reminds every 15 minutes, but only if one is on, logged in, plugged in and showing the site. The same phone now also calls out table requests ("Table 12 would like the check") and unhappy guests, and guests only see the <strong>Need something?</strong> button while a staff phone is listening. See <a href="#table-help">lesson 14</a>.</p>
             <p class="todo-how"><strong>How:</strong> see <a href="#waitlist">lesson 3</a>, then open <a href="/waitlist-admin.html">Waitlist</a> → <strong>Waitlist History</strong> to see who got missed.</p>
           </li>
           <li data-todo="cards">
@@ -479,6 +480,7 @@
               <li><strong>Social &amp; Sharing:</strong> shares, calendar adds, Google review taps, and visits from Instagram, Facebook and shared links, week by week.</li>
               <li><strong>Where Visitors Come From</strong> and <strong>Most-Viewed Menu Items</strong>.</li>
               <li><strong>Feedback:</strong> what guests sent through the Feedback button.</li>
+              <li><strong>Device Languages</strong> (new): which language guests' phones are set to, all visits and at the tables. It tells us which menu translations to add first.</li>
             </ul>
             <h3><a href="/qr-insights.html">QR Insights</a> (admins)</h3>
             <ul>
@@ -507,6 +509,43 @@
         </div>
         <button type="button" class="cta-button lesson-done">Got it</button>
       </section>
+
+      <!-- ============ 14. TABLE REQUESTS & UNHAPPY GUESTS ============ -->
+      <section class="panel lesson reveal" id="table-help" data-lesson="table-help">
+        <p class="lesson-number">Lesson 14 · New</p>
+        <h2>"Need something?" and unhappy guests</h2>
+        <p class="lesson-why">Guests at a table can now ask for water, the check, a server, or napkins from the menu on their phone, and a guest who leaves a low rating at the table sets off a heads-up. Both show up and get said out loud on every logged-in staff phone, so nobody waits to catch someone's eye and an unhappy guest gets a visit before they leave.</p>
+        <div class="lesson-body">
+          <div class="phone-show" data-label="Table requests">
+            <figure data-tap="24,88"><img src="/images/training/g-table-help-button.jpg" alt="Guest menu with a Need something? button at the bottom left" loading="lazy" /><figcaption>Guests who scanned a table card see <strong>Need something?</strong> at the bottom left.</figcaption></figure>
+            <figure data-tap="69,48"><img src="/images/training/g-table-help.jpg" alt="Need something at table 84? Water, The check, A server, Napkins / utensils. Sent! Someone will be right over." loading="lazy" /><figcaption>They tap one. Their phone says "Sent! Someone will be right over."</figcaption></figure>
+            <figure data-tap="70,21"><img src="/images/training/s-table-alerts.jpg" alt="Staff badges: Table 84: the check (0 min), and a red Unhappy guest: table 84 (2 stars service)" loading="lazy" /><figcaption>Every staff phone shows a badge and says <em>"Table 84, deck, would like the check."</em></figcaption></figure>
+            <figure data-tap="78,52"><img src="/images/training/s-table-help-done.jpg" alt="Table requests list: Table 84 deck, The check, Done button" loading="lazy" /><figcaption>Tap the badge, take care of it, tap <strong>Done</strong>.</figcaption></figure>
+            <figure data-tap="50,65"><img src="/images/training/s-unhappy-guest.jpg" alt="Unhappy guest: table 84, 2 stars, the service, their message, Handled button" loading="lazy" /><figcaption>Red badge: a guest at a table gave 1 or 2 stars. Read it, go over, tap <strong>Handled</strong>.</figcaption></figure>
+          </div>
+          <div class="lesson-steps">
+            <h3>Table requests</h3>
+            <ol>
+              <li>Keep at least one staff phone logged in with the site open (the host-stand phone from <a href="#waitlist">lesson 3</a> is perfect). <strong>Guests only see the button while a staff phone is listening</strong>, so if every phone is off, the button disappears instead of leaving guests waiting.</li>
+              <li>When a guest asks, every staff phone shows <em>"Table 84: the check (2 min)"</em> and says <em>"Table 84, deck, would like the check."</em> It repeats every <strong>2 minutes</strong> until someone taps Done.</li>
+              <li>Whoever takes care of it: tap the badge &rarr; <strong>Done</strong>. That clears it on every phone, and the guest's phone stops saying "Help is on the way".</li>
+              <li>Anything not marked Done after 30 minutes drops off and counts as <strong>unanswered</strong> in the noon Daily Video Report, along with how fast requests got done.</li>
+            </ol>
+            <h3>Unhappy guests (the red badge)</h3>
+            <ol>
+              <li>A 1 or 2 star rating sent from a table pops up as <em>"Unhappy guest: table 84 (2★ service)"</em> and the phone says <em>"Heads up. A guest at table 84 rated the service 2 stars."</em></li>
+              <li>Tap it to read what they wrote (you never see their email). A manager should stop by while they're still here: a kind word, a fix, maybe a comp.</li>
+              <li>Tap <strong>Handled</strong> once someone has been over. Until then it repeats every 5 minutes.</li>
+            </ol>
+            <div class="training-tip">
+              <div data-yoshi="yoshi-mini"></div>
+              <p>Always tap <strong>Done</strong> and <strong>Handled</strong>, even when you were already on your way. The phones keep calling out until you do, and the daily report counts what got answered. Admins can switch the guest button off on <a href="/table-orders-admin.html">Table Orders</a>. A phone that's locked or showing another app can't speak, same as the waitlist alerts.</p>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="cta-button lesson-done">Got it</button>
+      </section>
+
 
       <!-- ============ CHECKLIST ============ -->
       <section class="panel reveal" id="checklist">
