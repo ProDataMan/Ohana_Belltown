@@ -277,11 +277,59 @@ function renderTrafficAndActions(summary) {
     summary.landingPages.map((s) => ({ label: s.label, value: s.count })),
     { labelHeader: 'Landing page', valueHeader: 'Visits' }
   );
+  renderLanguages(summary);
   renderHbarTable(
     document.getElementById('campaigns'),
     summary.campaigns.map((s) => ({ label: s.label, value: s.count })),
     { labelHeader: 'Campaign', valueHeader: 'Visits' }
   );
+}
+
+function languageName(tag) {
+  if (!tag || tag === 'unknown') return 'Not shared';
+  try {
+    const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(tag);
+    return name && name !== tag ? `${name} (${tag})` : tag;
+  } catch {
+    return tag;
+  }
+}
+
+/// Visits by device language: all visits and visits from a QR card, with
+/// each one's share, plus a combined total by base language ("es" for es-MX
+/// and es-US) in the summary pills.
+function renderLanguages(summary) {
+  const all = summary.languages || [];
+  const qr = summary.qrLanguages || [];
+  const totalAll = all.reduce((sum, r) => sum + r.count, 0);
+  const totalQr = qr.reduce((sum, r) => sum + r.count, 0);
+  const base = {};
+  all.forEach((r) => {
+    const key = r.label === 'unknown' ? 'unknown' : r.label.split('-')[0];
+    base[key] = (base[key] || 0) + r.count;
+  });
+  const nonEnglish = Object.entries(base).filter(([k]) => k !== 'en' && k !== 'unknown').sort((a, b) => b[1] - a[1]);
+  renderSummaryPills(
+    document.getElementById('languages-summary'),
+    totalAll
+      ? [
+          { label: `${Math.round(((base.en || 0) / totalAll) * 100)}% English`, cls: 'pill-approved' },
+          ...nonEnglish.slice(0, 4).map(([k, n]) => ({ label: `${Math.round((n / totalAll) * 100)}% ${languageName(k).replace(/ \(.*\)$/, '')}` })),
+        ]
+      : [{ label: 'No data yet.' }]
+  );
+  const el = document.getElementById('languages');
+  if (!el) return;
+  const qrBy = Object.fromEntries(qr.map((r) => [r.label, r.count]));
+  const pct = (n, total) => (total ? `${Math.round((n / total) * 100)}%` : '');
+  el.innerHTML = all.length
+    ? `<div class="data-table"><table>
+        <thead><tr><th>Language</th><th>All visits</th><th>Share</th><th>At the tables</th><th>Share</th></tr></thead>
+        <tbody>${all
+          .map((r) => `<tr><td>${escapeHtmlAnalytics(languageName(r.label))}</td><td>${r.count}</td><td>${pct(r.count, totalAll)}</td><td>${qrBy[r.label] || ''}</td><td>${qrBy[r.label] ? pct(qrBy[r.label], totalQr) : ''}</td></tr>`)
+          .join('')}</tbody>
+      </table></div>`
+    : '<p class="hint">No visits counted yet.</p>';
 }
 
 function renderSummaryPills(el, pills) {

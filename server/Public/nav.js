@@ -209,6 +209,10 @@ window.ohanaSession = window.ohanaPreview ? Promise.resolve({}) : window.ohanaSe
       startStaffWaitlistAlerts();
       if (session.staff.role !== 'entertainmentProvider') startStaffReservationAlerts();
       startStaffFeedbackAlerts();
+      if (session.staff.role !== 'entertainmentProvider') {
+        startStaffTableHelpAlerts();
+        startStaffUnhappyGuestAlerts();
+      }
       if (session.staff.role === 'admin') {
         startStaffCompetitorPhotoAlerts();
       }
@@ -866,6 +870,243 @@ function startStaffFeedbackAlerts() {
   setInterval(poll, 20000);
 }
 
+// Shared by the table-help and unhappy-guest alerts: a small list that opens
+// from the badge, one row per thing with a button (Done / Handled), so a
+// server on the floor can clear it from whatever page is open.
+function escapeStaffText(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function sectionName(section) {
+  return { dining: 'dining room', bar: 'bar', sushi: 'sushi bar', deck: 'deck' }[section] || section || '';
+}
+
+function staffListPopover(title) {
+  const overlay = document.createElement('div');
+  overlay.className = 'item-modal-overlay staff-list-popover';
+  overlay.hidden = true;
+  overlay.innerHTML = `
+    <div class="item-modal" role="dialog" aria-label="${escapeStaffText(title)}">
+      <button type="button" class="item-modal-close" aria-label="Close">&times;</button>
+      <h3 class="item-modal-name">${escapeStaffText(title)}</h3>
+      <div class="staff-list-rows"></div>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay || event.target.closest('.item-modal-close')) overlay.hidden = true;
+  });
+  return {
+    overlay,
+    rows: overlay.querySelector('.staff-list-rows'),
+    open() {
+      overlay.hidden = false;
+    },
+    get isOpen() {
+      return !overlay.hidden;
+    },
+  };
+}
+
+// Remembers, per device, when each id was last spoken, so moving between
+// pages doesn't repeat an announcement early.
+function spokenLog(key) {
+  const read = () => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || {};
+    } catch {
+      return {};
+    }
+  };
+  return {
+    due(id, everyMs, now) {
+      const last = read()[id];
+      return !last || now - last >= everyMs;
+    },
+    mark(id, now) {
+      const log = read();
+      log[id] = now;
+      Object.keys(log).forEach((k) => {
+        if (now - log[k] > 6 * 60 * 60 * 1000) delete log[k];
+      });
+      try {
+        localStorage.setItem(key, JSON.stringify(log));
+      } catch {}
+    },
+  };
+}
+
+// "Need something?" from a table's QR menu (water, the check, a server,
+// napkins): a badge, a spoken "Table 12, dining room, would like the
+// check." when it arrives and every 2 minutes until someone taps Done.
+// This poll is also what tells guests a staff device is listening; without
+// one, the guest's button stays hidden.
+function startStaffTableHelpAlerts() {
+  const REPEAT_MS = 2 * 60 * 1000;
+  const alertEl = document.createElement('a');
+  alertEl.href = '#';
+  alertEl.className = 'staff-order-alert staff-help-alert';
+  alertEl.hidden = true;
+  getStaffAlertsContainer().appendChild(alertEl);
+  const popover = staffListPopover('Table requests');
+  const spoken = spokenLog('ohana_help_spoken');
+  let requests = [];
+
+  function render() {
+    if (!requests.length) {
+      popover.rows.innerHTML = '<p class="hint">Nothing waiting. Mahalo!</p>';
+      return;
+    }
+    popover.rows.innerHTML = requests
+      .map(
+        (r) => `
+        <div class="staff-list-row">
+          <div><strong>Table ${escapeStaffText(r.table)}</strong>${r.section ? ` <span class="hint">${escapeStaffText(sectionName(r.section))}</span>` : ''}<br>${escapeStaffText(r.label)} <span class="hint">· ${r.minutes} min</span></div>
+          <button type="button" class="cta-button" data-done="${escapeStaffText(r.id)}">Done</button>
+        </div>`
+      )
+      .join('');
+  }
+
+  popover.rows.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-done]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await fetch(`/api/service-requests/${encodeURIComponent(button.dataset.done)}/done`, { method: 'POST' });
+    } catch {}
+    poll();
+  });
+  alertEl.addEventListener('click', (event) => {
+    event.preventDefault();
+    render();
+    popover.open();
+  });
+
+  async function poll() {
+    try {
+      const response = await fetch('/api/service-requests/open');
+      if (!response.ok) return;
+      requests = await response.json();
+      if (requests.length) {
+        const first = requests[0];
+        alertEl.textContent =
+          requests.length === 1
+            ? `Table ${first.table}: ${first.label.toLowerCase()} (${first.minutes} min)`
+            : `${requests.length} table requests (oldest ${first.minutes} min)`;
+        alertEl.hidden = false;
+      } else {
+        alertEl.hidden = true;
+      }
+      if (popover.isOpen) render();
+      const now = Date.now();
+      const lines = [];
+      requests.forEach((r) => {
+        if (!spoken.due(r.id, REPEAT_MS, now)) return;
+        spoken.mark(r.id, now);
+        const where = r.section ? `, ${sectionName(r.section)}` : '';
+        const what = { water: 'would like water', check: 'would like the check', server: 'would like a server', utensils: 'would like napkins or utensils' }[r.kind] || 'needs something';
+        lines.push(`Table ${r.table}${where}, ${what}.`);
+      });
+      if (lines.length) {
+        alertEl.classList.remove('staff-alert-pulse');
+        void alertEl.offsetWidth;
+        alertEl.classList.add('staff-alert-pulse');
+        if (!alertsMuted()) lines.forEach(speakNow);
+      }
+    } catch {
+      // leave the badge as-is until the next successful poll
+    }
+  }
+
+  poll();
+  setInterval(poll, 10000);
+}
+
+// A 1–2 star rating sent from a table during the visit: a badge, spoken
+// once and every 5 minutes until someone taps Handled, so a manager can
+// stop by while the guest is still here.
+function startStaffUnhappyGuestAlerts() {
+  const REPEAT_MS = 5 * 60 * 1000;
+  const alertEl = document.createElement('a');
+  alertEl.href = '#';
+  alertEl.className = 'staff-order-alert staff-unhappy-alert';
+  alertEl.hidden = true;
+  getStaffAlertsContainer().appendChild(alertEl);
+  const popover = staffListPopover('Unhappy guest');
+  const spoken = spokenLog('ohana_unhappy_spoken');
+  const topic = (category) => ({ food: 'the food', service: 'the service', website: 'the website', other: 'their visit' }[category] || 'their visit');
+  let alerts = [];
+
+  function render() {
+    if (!alerts.length) {
+      popover.rows.innerHTML = '<p class="hint">All handled. Mahalo!</p>';
+      return;
+    }
+    popover.rows.innerHTML = alerts
+      .map(
+        (a) => `
+        <div class="staff-list-row staff-list-row-stacked">
+          <div><strong>Table ${escapeStaffText(a.table)}</strong>${a.section ? ` <span class="hint">${escapeStaffText(sectionName(a.section))}</span>` : ''} · ${'★'.repeat(a.rating)}${'☆'.repeat(5 - a.rating)} ${escapeStaffText(topic(a.category))} <span class="hint">· ${a.minutes} min ago</span></div>
+          <blockquote class="staff-list-quote">${escapeStaffText(a.message)}</blockquote>
+          <p class="hint">A quick visit from a manager, while they're still here, can turn this around.</p>
+          <button type="button" class="cta-button" data-handled="${escapeStaffText(a.id)}">Handled</button>
+        </div>`
+      )
+      .join('');
+  }
+
+  popover.rows.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-handled]');
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await fetch(`/api/feedback/${encodeURIComponent(button.dataset.handled)}/alert-handled`, { method: 'POST' });
+    } catch {}
+    poll();
+  });
+  alertEl.addEventListener('click', (event) => {
+    event.preventDefault();
+    render();
+    popover.open();
+  });
+
+  async function poll() {
+    try {
+      const response = await fetch('/api/feedback/unhappy-alerts');
+      if (!response.ok) return;
+      alerts = await response.json();
+      if (alerts.length) {
+        const first = alerts[0];
+        alertEl.textContent =
+          alerts.length === 1 ? `Unhappy guest: table ${first.table} (${first.rating}★ ${first.category})` : `${alerts.length} unhappy guests (table ${first.table} first)`;
+        alertEl.hidden = false;
+      } else {
+        alertEl.hidden = true;
+      }
+      if (popover.isOpen) render();
+      const now = Date.now();
+      const lines = [];
+      alerts.forEach((a) => {
+        if (!spoken.due(a.id, REPEAT_MS, now)) return;
+        spoken.mark(a.id, now);
+        const where = a.section ? `, ${sectionName(a.section)}` : '';
+        lines.push(`Heads up. A guest at table ${a.table}${where} rated ${topic(a.category)} ${a.rating} ${a.rating === 1 ? 'star' : 'stars'}. A manager visit could help.`);
+      });
+      if (lines.length) {
+        alertEl.classList.remove('staff-alert-pulse');
+        void alertEl.offsetWidth;
+        alertEl.classList.add('staff-alert-pulse');
+        if (!alertsMuted()) lines.forEach(speakNow);
+      }
+    } catch {
+      // leave the badge as-is until the next successful poll
+    }
+  }
+
+  poll();
+  setInterval(poll, 20000);
+}
+
 // Same pattern again, for competitor menu photos still waiting to be read
 // for prices/dishes — admin-only (gated by the caller, see the staff-detection
 // block above) since competitor pricing is strategy data, not general staff
@@ -987,10 +1228,16 @@ function startStaffCompetitorPhotoAlerts() {
             message,
             page: window.location.pathname,
             contactEmail: emailInput.value.trim() || null,
+            table: window.ohanaQrTable || null,
           }),
         });
         if (!response.ok) throw new Error(`Failed (${response.status}).`);
-        statusEl.textContent = 'Thank you for your feedback!';
+        const receipt = await response.json().catch(() => ({}));
+        // A low rating from a table reaches the staff phones right away
+        // (only said when one is actually listening).
+        statusEl.textContent = receipt.managerAlerted
+          ? "We're sorry. We've let the manager know, and someone will stop by your table."
+          : 'Thank you for your feedback!';
         statusEl.classList.add('status-ok');
         messageInput.value = '';
         emailInput.value = '';
@@ -999,7 +1246,7 @@ function startStaffCompetitorPhotoAlerts() {
         setTimeout(() => {
           modal.hidden = true;
           statusEl.textContent = '';
-        }, 1800);
+        }, receipt.managerAlerted ? 4500 : 1800);
       } catch (error) {
         statusEl.textContent = error.message;
         statusEl.classList.add('status-error');
@@ -1205,6 +1452,9 @@ function startStaffCompetitorPhotoAlerts() {
         landing: window.location.pathname,
         campaign: campaign ? campaign.toLowerCase().replace(/[^a-z0-9._:-]/g, '-').slice(0, 60) : null,
         deviceId,
+        // The device's default language, counted per day (no per-visitor
+        // record), for deciding which menu translations to add.
+        language: (navigator.languages && navigator.languages[0]) || navigator.language || null,
       });
     }
   }
@@ -1356,6 +1606,10 @@ function startStaffCompetitorPhotoAlerts() {
       link.dataset.atTable = '1';
     });
   }
+  if (visit.table && ['table', 'happy-hour-card'].includes(visit.source)) {
+    window.ohanaQrTable = visit.table;
+    setupTableHelp(visit.table);
+  }
   send('page', { page: window.location.pathname });
   if (!visit.firstAt) {
     visit.firstAt = Date.now();
@@ -1440,6 +1694,144 @@ function startStaffCompetitorPhotoAlerts() {
   /// For menu-section.js: 'details', 'photo', 'search', 'add-to-order'.
   window.ohanaTrackVisit = (type, fields = {}) => send(type, { page: window.location.pathname, ...fields });
 })();
+
+// "Need something?" for guests at a table (from a table card's QR): water,
+// the check, a server, napkins. Shown only while a staff phone is logged in
+// and listening (GET /api/service-requests/available), so the button never
+// promises help nobody hears. Requests already sent this visit are kept in
+// sessionStorage and shown with their status until staff tap Done.
+function setupTableHelp(table) {
+  if (window.ohanaPreview || document.querySelector('.table-help-btn')) return;
+  const KEY = 'ohana_table_help';
+  const KINDS = [
+    ['water', 'Water', '💧'],
+    ['check', 'The check', '🧾'],
+    ['server', 'A server', '🙋'],
+    ['utensils', 'Napkins / utensils', '🥢'],
+  ];
+  const labelFor = (kind) => (KINDS.find((k) => k[0] === kind) || [kind, kind])[1];
+  const readSent = () => {
+    try {
+      return JSON.parse(sessionStorage.getItem(KEY)) || [];
+    } catch {
+      return [];
+    }
+  };
+  const writeSent = (list) => {
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify(list.slice(-8)));
+    } catch {}
+  };
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'table-help-btn';
+  button.textContent = 'Need something?';
+  button.hidden = true;
+  document.body.appendChild(button);
+
+  let modal = null;
+  function ensureModal() {
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.className = 'item-modal-overlay';
+    modal.hidden = true;
+    modal.innerHTML = `
+      <div class="item-modal table-help-modal" role="dialog" aria-label="Need something?">
+        <button type="button" class="item-modal-close" aria-label="Close">&times;</button>
+        <h3 class="item-modal-name">Need something at table ${escapeStaffText(table)}?</h3>
+        <p class="hint">Tap one and we'll let the team know.</p>
+        <div class="table-help-options">
+          ${KINDS.map(([id, label, icon]) => `<button type="button" class="table-help-option" data-kind="${id}"><span aria-hidden="true">${icon}</span> ${label}</button>`).join('')}
+        </div>
+        <p class="table-help-status status" role="status"></p>
+        <ul class="table-help-sent"></ul>
+      </div>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal || event.target.closest('.item-modal-close')) modal.hidden = true;
+    });
+    modal.querySelectorAll('.table-help-option').forEach((option) => {
+      option.addEventListener('click', () => ask(option.dataset.kind, option));
+    });
+    return modal;
+  }
+
+  function renderSent() {
+    if (!modal) return;
+    const open = readSent().filter((r) => r.status === 'open');
+    modal.querySelector('.table-help-sent').innerHTML = open
+      .map((r) => `<li><strong>${escapeStaffText(labelFor(r.kind))}</strong>: on the way</li>`)
+      .join('');
+    button.textContent = open.length ? 'Help is on the way' : 'Need something?';
+  }
+
+  async function ask(kind, option) {
+    const statusEl = modal.querySelector('.table-help-status');
+    statusEl.classList.remove('status-error', 'status-ok');
+    statusEl.textContent = 'Sending...';
+    option.disabled = true;
+    try {
+      const response = await fetch('/api/service-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ table, kind }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.reason || 'Please wave to a server.');
+      const sent = readSent().filter((r) => r.id !== data.id);
+      sent.push({ id: data.id, kind, status: 'open' });
+      writeSent(sent);
+      statusEl.textContent = "Sent! Someone will be right over.";
+      statusEl.classList.add('status-ok');
+      if (window.ohanaTrackVisit) window.ohanaTrackVisit('feature-tap', { itemName: `Table help: ${labelFor(kind)}` });
+    } catch (error) {
+      statusEl.textContent = error.message;
+      statusEl.classList.add('status-error');
+    } finally {
+      option.disabled = false;
+      renderSent();
+    }
+  }
+
+  async function refreshSent() {
+    const sent = readSent();
+    const open = sent.filter((r) => r.status === 'open');
+    if (!open.length) return;
+    await Promise.all(
+      open.map(async (r) => {
+        try {
+          const response = await fetch(`/api/service-requests/${encodeURIComponent(r.id)}`);
+          if (response.ok) r.status = (await response.json()).status;
+          else if (response.status === 404) r.status = 'gone';
+        } catch {}
+      })
+    );
+    writeSent(sent);
+    renderSent();
+  }
+
+  async function checkAvailable() {
+    try {
+      const response = await fetch('/api/service-requests/available');
+      const data = response.ok ? await response.json() : { available: false };
+      button.hidden = !data.available;
+      if (!data.available && modal) modal.hidden = true;
+    } catch {
+      // keep the current state
+    }
+  }
+
+  button.addEventListener('click', () => {
+    ensureModal().hidden = false;
+    renderSent();
+    refreshSent();
+  });
+  checkAvailable();
+  refreshSent();
+  setInterval(checkAvailable, 60000);
+  setInterval(refreshSent, 15000);
+}
 
 // Opening hours, from the staff Hours page (GET /api/hours, which also works
 // out "open now", the kitchen, and Happy Hour for this moment). Fills in the

@@ -24,7 +24,7 @@
   "noPhotoViewed": ["Mala Shake"],
   "emptySearches": [{"label":"ramen","count":3},{"label":"nabe","count":2}],
   "quietTables": ["60","61","62","B2","B3","R2"],
-  "mood": {"feedbackCount": 3, "averageRating": 4.7, "byCategory": [{"label":"food","count":2},{"label":"service","count":1}], "reviewPromptShown": 6, "reviewPromptTapped": 1},
+  "mood": {"feedbackCount": 3, "averageRating": 4.7, "byCategory": [{"label":"food","count":2},{"label":"service","count":1}], "reviewPromptShown": 6, "reviewPromptTapped": 1, "help": {"requests": 7, "done": 6, "unanswered": 1, "medianMinutes": 2.5, "byKind": [{"label":"The check","count":4},{"label":"Water","count":3}], "unhappyAlerts": 1, "unhappyHandled": 1}},
   "special": {"title": "Blue Hawaiian deal on Tuesdays", "reason": "21 tables opened Blue Hawaiian this week, and it isn't in any deal yet. Tuesday is your quietest night on the QR menu without a deal.", "dish": "Blue Hawaiian", "image": null},
   "todayHours": "Open 4pm to 1:30am, kitchen until 11pm",
   "todayDeals": ["Happy Hour: 4–6pm"],
@@ -36,7 +36,7 @@
     {"kind":"stock","title":"Stock up on","narration":"Over the last seven days your fastest movers were Spam Musubi, about 23 a day, Poke Bowl, about 17 a day, and Chicken Katsu, about 14 a day."},
     {"kind":"rotation","title":"Rotation check","narration":"3 dishes weren't opened or ordered in two weeks. Mala Shake gets looked at with no photo."},
     {"kind":"missed","title":"Missed chances","narration":"Guests searched for ramen and nabe and found nothing. 6 tables had no scans all week."},
-    {"kind":"mood","title":"How guests felt","narration":"3 guests left feedback, averaging 4.7 stars. The Google review card showed 6 times, and 1 tapped through."},
+    {"kind":"mood","title":"How guests felt","narration":"3 guests left feedback, averaging 4.7 stars. The Google review card showed 6 times, and 1 tapped through. Guests asked for help from their table 7 times, most often the check. Someone tapped Done in about 3 minutes."},
     {"kind":"special","title":"Try this special","narration":"Here's an idea: a Blue Hawaiian deal on Tuesdays. 21 tables opened Blue Hawaiian this week, and it isn't in any deal yet."},
     {"kind":"ahead","title":"Next 24 hours","narration":"Open 4pm to 1:30am, kitchen until 11pm. 4 reservations today, 19 guests. Large parties: 8 at today 7:30pm."},
     {"kind":"outro","title":"Mahalo!","narration":"That's the report. Have a great shift, a hui hou!"}

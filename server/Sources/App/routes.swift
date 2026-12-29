@@ -91,6 +91,15 @@ struct FeedbackSubmission: Content {
     var message: String
     var page: String?
     var contactEmail: String?
+    /// The table from the QR card, when sent during a table visit.
+    var table: String?
+}
+
+/// What the guest gets back: their submission, and whether a manager was
+/// told right away (a low rating from a table while staff are listening).
+struct FeedbackReceipt: Content {
+    var id: String
+    var managerAlerted: Bool
 }
 
 struct FeedbackUnacknowledgedCount: Content {
@@ -202,6 +211,8 @@ struct SiteVisitRequest: Content {
     var landing: String
     var campaign: String?
     var deviceId: String?
+    /// `navigator.language`.
+    var language: String?
 }
 
 struct SiteActionRequest: Content {
@@ -241,6 +252,7 @@ struct MenuItemUpdateRequest: Content {
 
 func routes(_ app: Application) throws {
     registerDailyReportRoutes(app)
+    registerServiceRequestRoutes(app)
     try registerAuthRoutes(app)
     try registerCustomerAuthRoutes(app)
     try registerOAuthRoutes(app)
@@ -1531,7 +1543,7 @@ func routes(_ app: Application) throws {
 
     // Feedback: a widget on every public page lets a guest leave feedback on
     // the website, food, or service without needing an account.
-    app.post("api", "feedback") { req throws -> FeedbackEntry in
+    app.post("api", "feedback") { req throws -> FeedbackReceipt in
         let body = try req.content.decode(FeedbackSubmission.self)
         let message = body.message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !message.isEmpty else {
@@ -1547,10 +1559,32 @@ func routes(_ app: Application) throws {
         // trustworthy than a free-text field, so it wins over whatever
         // (if anything) was typed into the optional email box.
         let loggedInEmail = try currentCustomer(req)?.email ?? currentUser(req)?.email
-        return try FeedbackStore.shared.submit(
-            category: category, rating: body.rating, message: message,
-            page: body.page, contactEmail: loggedInEmail ?? body.contactEmail
+        let table = ServiceRequestStore.knownTable(body.table)?.id
+        let entry = try FeedbackStore.shared.submit(
+            category: category, rating: body.rating, message: String(message.prefix(4000)),
+            page: body.page, contactEmail: loggedInEmail ?? body.contactEmail, table: table
         )
+        return FeedbackReceipt(
+            id: entry.id,
+            managerAlerted: FeedbackStore.isUnhappyAlert(entry) && ServiceRequestStore.shared.staffListening()
+        )
+    }
+
+    // Low ratings from a table in the last two hours, for every staff
+    // device (not outside performers): table, stars, category and the
+    // guest's words — never their email.
+    app.get("api", "feedback", "unhappy-alerts") { req throws -> [UnhappyGuestAlert] in
+        try requireStaffAccess(req)
+        return try FeedbackStore.shared.unhappyAlerts()
+    }
+
+    app.post("api", "feedback", ":id", "alert-handled") { req throws -> HTTPStatus in
+        let user = try requireStaffAccess(req)
+        guard let id = req.parameters.get("id"),
+              try FeedbackStore.shared.markAlertHandled(id: id, by: user.username) != nil else {
+            throw Abort(.notFound, reason: "That feedback no longer exists.")
+        }
+        return .ok
     }
 
     // Admin-only, same reasoning as delivery-stats/occupancy-stats above —
@@ -1761,7 +1795,8 @@ func routes(_ app: Application) throws {
         }
         let visitorId = body.deviceId.flatMap { QRVisitStore.isValidId($0) ? $0 : nil }
         AnalyticsStore.shared.recordVisit(
-            source: source, landing: landing, campaign: AnalyticsStore.cleanLabel(body.campaign), visitorId: visitorId
+            source: source, landing: landing, campaign: AnalyticsStore.cleanLabel(body.campaign), visitorId: visitorId,
+            language: AnalyticsStore.cleanLanguage(body.language)
         )
         return .ok
     }

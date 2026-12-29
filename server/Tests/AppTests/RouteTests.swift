@@ -35,6 +35,7 @@ final class RouteTests: XCTestCase {
         StaffingStore.shared.configure(dataDirectory: tempDir.path)
         OrderSystemStore.shared.configure(dataDirectory: tempDir.path)
         FeedbackStore.shared.configure(dataDirectory: tempDir.path)
+        ServiceRequestStore.shared.configure(dataDirectory: tempDir.path)
         StaffRewardsStore.shared.configure(dataDirectory: tempDir.path)
         CompetitorPricingStore.shared.configure(dataDirectory: tempDir.path)
         CompetitorPhotoReviewStore.shared.configure(dataDirectory: tempDir.path)
@@ -301,7 +302,7 @@ final class RouteTests: XCTestCase {
         var ids: [String] = []
         for message in ["The poke was amazing", "Website menu was slow"] {
             try app.test(.POST, "api/feedback", headers: json, body: ByteBuffer(string: #"{"category":"food","rating":5,"message":"\#(message)","page":"/menu"}"#)) { res in
-                ids.append(try res.content.decode(FeedbackEntry.self).id)
+                ids.append(try res.content.decode(FeedbackReceipt.self).id)
             }
         }
         try app.test(.POST, "api/feedback/\(ids[0])/acknowledge", headers: ["Cookie": employee]) { XCTAssertEqual($0.status, .forbidden) }
@@ -988,9 +989,9 @@ final class RouteTests: XCTestCase {
         let body = ByteBuffer(string: #"{"category":"food","rating":5,"message":"Great sushi!","page":"/menu"}"#)
         try app.test(.POST, "api/feedback", headers: ["Content-Type": "application/json"], body: body) { res in
             XCTAssertEqual(res.status, .ok)
-            let entry = try res.content.decode(FeedbackEntry.self)
-            XCTAssertEqual(entry.category, "food")
-            XCTAssertEqual(entry.rating, 5)
+            let receipt = try res.content.decode(FeedbackReceipt.self)
+            XCTAssertFalse(receipt.managerAlerted)
+            XCTAssertFalse(res.body.string.contains("contactEmail"))
         }
 
         try app.test(.GET, "api/feedback") { res in
@@ -1041,9 +1042,8 @@ final class RouteTests: XCTestCase {
         let body = ByteBuffer(string: #"{"category":"food","message":"Loved it!"}"#)
         try app.test(.POST, "api/feedback", headers: ["Content-Type": "application/json", "Cookie": cookie], body: body) { res in
             XCTAssertEqual(res.status, .ok)
-            let entry = try res.content.decode(FeedbackEntry.self)
-            XCTAssertEqual(entry.contactEmail, "guest@example.com")
         }
+        XCTAssertEqual(try FeedbackStore.shared.recent(days: 1).first?.contactEmail, "guest@example.com")
     }
 
     func testFeedbackRejectsEmptyMessageAndInvalidRating() throws {
@@ -3217,6 +3217,94 @@ final class RouteTests: XCTestCase {
         }
         XCTAssertEqual(DailyReportStore.shared.settings(), DailyReportSettings(enabled: false, recipients: ["owner@example.com"]))
     }
+
+    func testTableHelpReachesStaffAndClearsOnDone() throws {
+        let (admin, employee) = try makeAdminAndSecondAccount(username: "help", password: "password123", role: "employee")
+        let json: HTTPHeaders = ["Content-Type": "application/json"]
+        let ask = ByteBuffer(string: #"{"table":"84","kind":"check"}"#)
+        try app.test(.GET, "api/service-requests/available") { XCTAssertFalse(try $0.content.decode(ServiceRequestAvailability.self).available) }
+        try app.test(.POST, "api/service-requests", headers: json, body: ask) { XCTAssertEqual($0.status, .serviceUnavailable) }
+
+        try app.test(.GET, "api/service-requests/open") { XCTAssertEqual($0.status, .unauthorized) }
+        try app.test(.GET, "api/service-requests/open", headers: ["Cookie": employee]) { XCTAssertEqual($0.status, .ok) }
+        try app.test(.GET, "api/service-requests/available") { XCTAssertTrue(try $0.content.decode(ServiceRequestAvailability.self).available) }
+
+        var id = ""
+        try app.test(.POST, "api/service-requests", headers: json, body: ask) { res in
+            XCTAssertEqual(res.status, .created)
+            id = try res.content.decode(ServiceRequestStatus.self).id
+        }
+        try app.test(.POST, "api/service-requests", headers: json, body: ByteBuffer(string: #"{"table":"nope","kind":"check"}"#)) {
+            XCTAssertEqual($0.status, .badRequest)
+        }
+        try app.test(.GET, "api/service-requests/\(id)") { XCTAssertEqual(try $0.content.decode(ServiceRequestStatus.self).status, "open") }
+        try app.test(.GET, "api/service-requests/open", headers: ["Cookie": employee]) { res in
+            let open = try res.content.decode([OpenServiceRequest].self)
+            XCTAssertEqual(open.map(\.table), ["84"])
+            XCTAssertEqual(open.first?.section, "deck")
+            XCTAssertEqual(open.first?.label, "The check")
+        }
+        try app.test(.POST, "api/service-requests/\(id)/done") { XCTAssertEqual($0.status, .unauthorized) }
+        try app.test(.POST, "api/service-requests/\(id)/done", headers: ["Cookie": employee]) { XCTAssertEqual($0.status, .ok) }
+        try app.test(.GET, "api/service-requests/\(id)") { XCTAssertEqual(try $0.content.decode(ServiceRequestStatus.self).status, "done") }
+
+        let off = ByteBuffer(string: #"{"enabled":false}"#)
+        try app.test(.PUT, "api/service-requests/settings", headers: ["Content-Type": "application/json", "Cookie": employee], body: off) {
+            XCTAssertEqual($0.status, .forbidden)
+        }
+        try app.test(.PUT, "api/service-requests/settings", headers: ["Content-Type": "application/json", "Cookie": admin], body: off) {
+            XCTAssertEqual($0.status, .ok)
+        }
+        try app.test(.GET, "api/service-requests/available") { XCTAssertFalse(try $0.content.decode(ServiceRequestAvailability.self).available) }
+    }
+
+    func testLowRatingFromATableAlertsStaffUntilHandled() throws {
+        let (_, employee) = try makeAdminAndSecondAccount(username: "unhappy", password: "password123", role: "employee")
+        let json: HTTPHeaders = ["Content-Type": "application/json"]
+        try app.test(.GET, "api/service-requests/open", headers: ["Cookie": employee]) { XCTAssertEqual($0.status, .ok) }
+        let cases: [(String, Bool)] = [
+            (#"{"category":"service","rating":2,"message":"Waited 30 min for drinks","table":"84","contactEmail":"sad@example.com"}"#, true),
+            (#"{"category":"food","rating":1,"message":"From home","contactEmail":"x@example.com"}"#, false),
+            (#"{"category":"food","rating":5,"message":"Great","table":"85"}"#, false),
+            (#"{"category":"food","rating":1,"message":"Made-up table","table":"999"}"#, false),
+        ]
+        for (body, alerted) in cases {
+            try app.test(.POST, "api/feedback", headers: json, body: ByteBuffer(string: body)) { res in
+                XCTAssertEqual(try res.content.decode(FeedbackReceipt.self).managerAlerted, alerted, body)
+            }
+        }
+        try app.test(.GET, "api/feedback/unhappy-alerts") { XCTAssertEqual($0.status, .unauthorized) }
+        var id = ""
+        try app.test(.GET, "api/feedback/unhappy-alerts", headers: ["Cookie": employee]) { res in
+            let alerts = try res.content.decode([UnhappyGuestAlert].self)
+            XCTAssertEqual(alerts.map(\.table), ["84"])
+            XCTAssertEqual(alerts.first?.message, "Waited 30 min for drinks")
+            XCTAssertFalse(res.body.string.contains("sad@example.com"), "staff phones never see the guest's email")
+            id = alerts.first?.id ?? ""
+        }
+        try app.test(.POST, "api/feedback/\(id)/alert-handled", headers: ["Cookie": employee]) { XCTAssertEqual($0.status, .ok) }
+        try app.test(.GET, "api/feedback/unhappy-alerts", headers: ["Cookie": employee]) {
+            XCTAssertTrue(try $0.content.decode([UnhappyGuestAlert].self).isEmpty)
+        }
+    }
+
+    func testVisitsCountDeviceLanguages() throws {
+        let json: HTTPHeaders = ["Content-Type": "application/json"]
+        for body in [
+            #"{"source":"qr","landing":"/menu","language":"es-mx"}"#,
+            #"{"source":"qr","landing":"/menu","language":"en-US"}"#,
+            #"{"source":"google","landing":"/","language":"es-MX"}"#,
+            #"{"source":"direct","landing":"/","language":"<b>"}"#,
+        ] {
+            try app.test(.POST, "api/analytics/visit", headers: json, body: ByteBuffer(string: body)) { XCTAssertEqual($0.status, .ok) }
+        }
+        AnalyticsStore.shared.flush()
+        let summary = try AnalyticsStore.shared.summary(days: 1)
+        XCTAssertEqual(summary.languages.first, LabelCount(label: "es-MX", count: 2))
+        XCTAssertEqual(Set(summary.languages.map(\.label)), ["es-MX", "en-US", "unknown"])
+        XCTAssertEqual(Set(summary.qrLanguages.map(\.label)), ["es-MX", "en-US"])
+    }
+
 }
 
 

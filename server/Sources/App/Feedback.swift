@@ -14,6 +14,25 @@ struct FeedbackEntry: Codable, Content {
     var contactEmail: String?
     var acknowledged: Bool
     var createdAt: String
+    /// The table, when sent during a QR visit from a table card — what lets
+    /// a low rating become a live heads-up to staff.
+    var table: String? = nil
+    /// When a staff member tapped Handled on the unhappy-guest heads-up.
+    var alertHandledAt: String? = nil
+    var alertHandledBy: String? = nil
+}
+
+/// A low rating sent from a table during the last couple of hours that no
+/// one has handled yet: shown and spoken on every staff device.
+struct UnhappyGuestAlert: Content {
+    var id: String
+    var table: String
+    var section: String?
+    var rating: Int
+    var category: String
+    var message: String
+    var createdAt: String
+    var minutes: Int
 }
 
 struct FeedbackData: Codable {
@@ -59,14 +78,14 @@ final class FeedbackStore: @unchecked Sendable {
     }
 
     @discardableResult
-    func submit(category: String, rating: Int?, message: String, page: String?, contactEmail: String?) throws -> FeedbackEntry {
+    func submit(category: String, rating: Int?, message: String, page: String?, contactEmail: String?, table: String? = nil) throws -> FeedbackEntry {
         lock.lock()
         defer { lock.unlock() }
         try loadIfNeeded()
         let timestamp = now()
         let entry = FeedbackEntry(
             id: UUID().uuidString, category: category, rating: rating, message: message,
-            page: page, contactEmail: contactEmail, acknowledged: false, createdAt: timestamp
+            page: page, contactEmail: contactEmail, acknowledged: false, createdAt: timestamp, table: table
         )
         data.entries.append(entry)
         try persist()
@@ -120,6 +139,49 @@ final class FeedbackStore: @unchecked Sendable {
         guard let idx = data.entries.firstIndex(where: { $0.id == id }) else { return nil }
         if !data.entries[idx].acknowledged {
             data.entries[idx].acknowledged = true
+            try persist()
+        }
+        return data.entries[idx]
+    }
+
+    static let unhappyMaxRating = 2
+    static let unhappyWindow: TimeInterval = 2 * 3600
+
+    static func isUnhappyAlert(_ entry: FeedbackEntry) -> Bool {
+        guard entry.table != nil, let rating = entry.rating else { return false }
+        return rating <= unhappyMaxRating
+    }
+
+    /// Unhandled low ratings from a table in the last two hours, oldest first.
+    func unhappyAlerts(now: Date = Date()) throws -> [UnhappyGuestAlert] {
+        lock.lock()
+        defer { lock.unlock() }
+        try loadIfNeeded()
+        let formatter = ISO8601DateFormatter()
+        return data.entries.compactMap { entry -> UnhappyGuestAlert? in
+            guard Self.isUnhappyAlert(entry), entry.alertHandledAt == nil, let table = entry.table, let rating = entry.rating,
+                  let created = formatter.date(from: entry.createdAt),
+                  now.timeIntervalSince(created) <= Self.unhappyWindow else { return nil }
+            return UnhappyGuestAlert(
+                id: entry.id, table: table, section: TableMap.entries.first { $0.id == table }?.section,
+                rating: rating, category: entry.category, message: entry.message, createdAt: entry.createdAt,
+                minutes: max(0, Int(now.timeIntervalSince(created) / 60))
+            )
+        }
+        .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    /// Any staff member can mark a heads-up handled. Returns nil when there's
+    /// no such feedback.
+    @discardableResult
+    func markAlertHandled(id: String, by staff: String?, now: Date = Date()) throws -> FeedbackEntry? {
+        lock.lock()
+        defer { lock.unlock() }
+        try loadIfNeeded()
+        guard let idx = data.entries.firstIndex(where: { $0.id == id }) else { return nil }
+        if data.entries[idx].alertHandledAt == nil {
+            data.entries[idx].alertHandledAt = ISO8601DateFormatter().string(from: now)
+            data.entries[idx].alertHandledBy = staff
             try persist()
         }
         return data.entries[idx]

@@ -42,6 +42,7 @@ func configure(_ app: Application) throws {
     StaffingStore.shared.configure(dataDirectory: dataDirectory)
     OrderSystemStore.shared.configure(dataDirectory: dataDirectory)
     FeedbackStore.shared.configure(dataDirectory: dataDirectory)
+    ServiceRequestStore.shared.configure(dataDirectory: dataDirectory)
     StaffRewardsStore.shared.configure(dataDirectory: dataDirectory)
     CompetitorPricingStore.shared.configure(dataDirectory: dataDirectory)
     CompetitorPhotoReviewStore.shared.configure(dataDirectory: dataDirectory)

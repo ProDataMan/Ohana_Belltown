@@ -354,6 +354,41 @@ document.getElementById('order-system-form').addEventListener('submit', async (e
   }
 });
 
+// "Need something?" on/off (admins).
+const tableHelpPanelEl = document.getElementById('table-help-panel');
+const tableHelpToggle = document.getElementById('table-help-enabled');
+
+async function loadTableHelpSetting() {
+  try {
+    const response = await staffFetch('/api/service-requests/settings');
+    if (!response.ok) return;
+    tableHelpToggle.checked = (await response.json()).enabled;
+    tableHelpPanelEl.hidden = false;
+  } catch {
+    // panel stays hidden
+  }
+}
+
+tableHelpToggle.addEventListener('change', async () => {
+  const statusEl = document.getElementById('table-help-status');
+  statusEl.classList.remove('status-error', 'status-ok');
+  statusEl.textContent = 'Saving...';
+  try {
+    const response = await staffFetch('/api/service-requests/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: tableHelpToggle.checked }),
+    });
+    if (!response.ok) throw new Error(`Failed (${response.status}).`);
+    statusEl.textContent = tableHelpToggle.checked ? 'On: guests at tables see the button.' : 'Off: guests no longer see the button.';
+    statusEl.classList.add('status-ok');
+  } catch (error) {
+    statusEl.textContent = error.message;
+    statusEl.classList.add('status-error');
+    tableHelpToggle.checked = !tableHelpToggle.checked;
+  }
+});
+
 (async () => {
   try {
     const response = await fetch('/api/auth/me');
@@ -362,6 +397,7 @@ document.getElementById('order-system-form').addEventListener('submit', async (e
     if (user.role === 'admin') {
       orderSystemPanelEl.hidden = false;
       loadOrderSystemPhase();
+      loadTableHelpSetting();
     }
   } catch {
     // Panel just stays hidden — the backend enforces the real boundary regardless.

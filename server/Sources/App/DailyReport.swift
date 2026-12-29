@@ -56,6 +56,18 @@ struct DailyReportMood: Content, Equatable {
     var byCategory: [DailyReportCount]
     var reviewPromptShown: Int
     var reviewPromptTapped: Int
+    /// "Need something?" requests and unhappy-guest heads-ups on the day.
+    var help: DailyReportTableHelp? = nil
+}
+
+struct DailyReportTableHelp: Content, Equatable {
+    var requests: Int
+    var done: Int
+    var unanswered: Int
+    var medianMinutes: Double?
+    var byKind: [DailyReportCount]
+    var unhappyAlerts: Int
+    var unhappyHandled: Int
 }
 
 struct DailyReportSpecial: Content, Equatable {
@@ -110,6 +122,8 @@ struct DailyReportInputs {
     var reservations: [Reservation] = []
     var waitlist: [WaitlistEntry] = []
     var feedback: [FeedbackEntry] = []
+    /// "Need something?" totals for the report day.
+    var helpStats: ServiceRequestStats? = nil
     /// Website visits by calendar day key ("yyyy-MM-dd").
     var websiteVisits: [String: Int] = [:]
     var menu: Menu? = nil
@@ -201,6 +215,7 @@ enum DailyReportBuilder {
         inputs.reservations = ReservationStore.shared.between(fromKey: FeedbackStore.dayKey(weekBefore), toKey: FeedbackStore.dayKey(twoAfter))
         inputs.waitlist = (try? WaitlistStore.shared.history(days: 10, now: now)) ?? []
         inputs.feedback = (try? FeedbackStore.shared.recent(days: 10)) ?? []
+        inputs.helpStats = try? ServiceRequestStore.shared.stats(from: day.start, to: day.end, now: now)
         if let site = try? AnalyticsStore.shared.summary(days: 15) {
             for daily in site.days { inputs.websiteVisits[daily.date] = daily.sourceCounts.values.reduce(0, +) }
         }
@@ -215,6 +230,20 @@ enum DailyReportBuilder {
     }
 
     // MARK: Building
+
+    /// Nil when nobody asked for anything and there were no heads-ups.
+    static func tableHelp(stats: ServiceRequestStats?, feedbackDay: [FeedbackEntry]) -> DailyReportTableHelp? {
+        let unhappy = feedbackDay.filter(FeedbackStore.isUnhappyAlert)
+        let requests = stats?.total ?? 0
+        guard requests > 0 || !unhappy.isEmpty else { return nil }
+        let kinds = (stats?.byKind ?? [:]).sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+        return DailyReportTableHelp(
+            requests: requests, done: stats?.done ?? 0, unanswered: stats?.unanswered ?? 0,
+            medianMinutes: stats?.medianMinutesToDone,
+            byKind: kinds.map { DailyReportCount(label: ServiceRequestStore.label(for: $0.key), count: $0.value) },
+            unhappyAlerts: unhappy.count, unhappyHandled: unhappy.filter { $0.alertHandledAt != nil }.count
+        )
+    }
 
     static func build(inputs: DailyReportInputs, now: Date) -> DailyReportData {
         let cal = calendar
@@ -405,7 +434,8 @@ enum DailyReportBuilder {
             averageRating: ratings.isEmpty ? nil : Double(ratings.reduce(0, +)) / Double(ratings.count),
             byCategory: ranked(categories).map { DailyReportCount(label: $0.0, count: $0.1) },
             reviewPromptShown: visits7.filter { $0.featureShown.contains(reviewPromptName) }.count,
-            reviewPromptTapped: visits7.filter { $0.featureTapped.contains(reviewPromptName) }.count
+            reviewPromptTapped: visits7.filter { $0.featureTapped.contains(reviewPromptName) }.count,
+            help: tableHelp(stats: inputs.helpStats, feedbackDay: feedbackDay)
         )
 
         // Suggested special: the most-opened dish this week that isn't in a
@@ -570,7 +600,7 @@ enum DailyReportNarration {
             slides.append(DailyReportSlide(kind: "missed", title: "Missed chances", narration: text))
         }
 
-        if d.mood.feedbackCount > 0 || d.mood.reviewPromptShown > 0 {
+        if d.mood.feedbackCount > 0 || d.mood.reviewPromptShown > 0 || d.mood.help != nil {
             var text = ""
             if d.mood.feedbackCount > 0 {
                 text += "\(d.mood.feedbackCount) guest\(d.mood.feedbackCount == 1 ? "" : "s") left feedback"
@@ -579,6 +609,23 @@ enum DailyReportNarration {
             }
             if d.mood.reviewPromptShown > 0 {
                 text += "The Google review card showed \(d.mood.reviewPromptShown) time\(d.mood.reviewPromptShown == 1 ? "" : "s") this week, and \(d.mood.reviewPromptTapped) tapped through. "
+            }
+            if let help = d.mood.help {
+                if help.requests > 0 {
+                    text += "Guests asked for help from their table \(help.requests) time\(help.requests == 1 ? "" : "s")"
+                    if let top = help.byKind.first { text += ", most often \(top.label.lowercased())" }
+                    text += ". "
+                    if let median = help.medianMinutes {
+                        let minutes = max(1, Int(median.rounded()))
+                        text += "Someone tapped Done in about \(minutes) minute\(minutes == 1 ? "" : "s"). "
+                    }
+                    if help.unanswered > 0 {
+                        text += "\(help.unanswered) went unanswered for half an hour. "
+                    }
+                }
+                if help.unhappyAlerts > 0 {
+                    text += "\(help.unhappyAlerts) unhappy guest\(help.unhappyAlerts == 1 ? "" : "s") at a table set off a heads-up, and \(help.unhappyHandled) got a visit. "
+                }
             }
             slides.append(DailyReportSlide(kind: "mood", title: "How guests felt", narration: text))
         }

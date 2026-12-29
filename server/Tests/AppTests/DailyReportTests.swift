@@ -95,4 +95,31 @@ final class DailyReportTests: XCTestCase {
         XCTAssertEqual(report.largeParties, [DailyReportParty(when: "Today 7:30pm", size: 7)])
         XCTAssertEqual(report.mood.feedbackCount, 1)
     }
+
+    func testTableHelpAndUnhappyHeadsUpsInTheReport() throws {
+        let now = pacific("2026-12-27 11:30")
+        var inputs = DailyReportInputs()
+        inputs.helpStats = ServiceRequestStats(total: 5, done: 4, unanswered: 1, medianMinutesToDone: 2.4, byKind: ["check": 3, "water": 2])
+        inputs.feedback = [
+            FeedbackEntry(id: "f1", category: "service", rating: 2, message: "slow tonight", page: "/menu", contactEmail: nil,
+                          acknowledged: false, createdAt: iso(pacific("2026-12-26 20:00")), table: "84",
+                          alertHandledAt: iso(pacific("2026-12-26 20:05")), alertHandledBy: "kai"),
+            FeedbackEntry(id: "f2", category: "food", rating: 1, message: "no table", page: "/menu", contactEmail: nil,
+                          acknowledged: false, createdAt: iso(pacific("2026-12-26 21:00"))),
+        ]
+        let report = DailyReportBuilder.build(inputs: inputs, now: now)
+        let help = try XCTUnwrap(report.mood.help)
+        XCTAssertEqual(help.requests, 5)
+        XCTAssertEqual(help.byKind.first, DailyReportCount(label: "The check", count: 3))
+        XCTAssertEqual(help.unhappyAlerts, 1, "only a low rating from a table is a heads-up")
+        XCTAssertEqual(help.unhappyHandled, 1)
+        let narration = try XCTUnwrap(report.slides.first { $0.kind == "mood" }).narration
+        XCTAssertTrue(narration.contains("asked for help from their table 5 times, most often the check"))
+        XCTAssertTrue(narration.contains("about 2 minutes"))
+        XCTAssertTrue(narration.contains("1 went unanswered"))
+        XCTAssertTrue(narration.contains("1 unhappy guest"))
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(report), as: UTF8.self).contains("kai"))
+
+        XCTAssertNil(DailyReportBuilder.tableHelp(stats: nil, feedbackDay: []))
+    }
 }

@@ -402,6 +402,17 @@ class Renderer:
             d.text((90, y + 30), "Google review card (7 days)", font=font(36, weight="Bold"), fill=MUTED)
             d.text((90, y + 90), f"{count_up(str(mood['reviewPromptShown']), (t - 0.5) / 0.6)} shown", font=font(64, "display"), fill=INK)
             d.text((560, y + 90), f"{count_up(str(mood['reviewPromptTapped']), (t - 0.7) / 0.6)} tapped", font=font(64, "display"), fill=PINK_TEXT)
+            y += 300
+        help_ = mood.get("help")
+        if help_:
+            rounded(d, (50, y, W - 50, y + 260), fill=PANEL, outline=BORDER)
+            d.text((90, y + 30), "Asked from the table", font=font(36, weight="Bold"), fill=MUTED)
+            d.text((90, y + 90), f"{count_up(str(help_.get('requests', 0)), (t - 0.9) / 0.6)} asked", font=font(64, "display"), fill=INK)
+            if help_.get("medianMinutes") is not None:
+                d.text((560, y + 30), "Time to Done", font=font(36, weight="Bold"), fill=MUTED)
+                d.text((560, y + 90), f"{max(1, round(help_['medianMinutes']))} min", font=font(64, "display"), fill=PINK_TEXT)
+            if help_.get("unhappyAlerts"):
+                d.text((90, y + 190), f"Unhappy heads-ups: {help_['unhappyAlerts']} ({help_.get('unhappyHandled', 0)} visited)", font=font(34, weight="Bold"), fill=INK)
 
     @staticmethod
     def star(d, cx, cy, r, fill):

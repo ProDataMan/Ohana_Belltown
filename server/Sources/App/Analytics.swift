@@ -60,12 +60,18 @@ struct DailyPageviews: Codable {
     /// "<action>|<page>" and "<action>|<source>".
     var actionPageCounts: [String: Int]
     var actionSourceCounts: [String: Int]
+    /// Visits by the device's default language (`navigator.language`,
+    /// e.g. "en-US", "es-MX"), and the same for visits from a QR card —
+    /// guests in the restaurant, for deciding which menu translations to add.
+    var languageCounts: [String: Int]
+    var qrLanguageCounts: [String: Int]
 
     enum CodingKeys: String, CodingKey {
         case date, counts, deviceCounts, itemViewCounts, dwell, osCounts, browserCounts, deviceModelCounts, qrScanCounts
         case qrScanDestinationCounts, tableItemViewCounts, scanToFirstTapSeconds, scanSessionSeconds
         case searchQueryCounts, scrollDepthCounts
         case botViews, sourceCounts, landingCounts, campaignCounts, uniqueVisitors, actionPageCounts, actionSourceCounts
+        case languageCounts, qrLanguageCounts
     }
 
     init(
@@ -79,7 +85,8 @@ struct DailyPageviews: Codable {
         searchQueryCounts: [String: Int] = [:], scrollDepthCounts: [String: Int] = [:],
         botViews: Int = 0, sourceCounts: [String: Int] = [:], landingCounts: [String: Int] = [:],
         campaignCounts: [String: Int] = [:], uniqueVisitors: Int = 0,
-        actionPageCounts: [String: Int] = [:], actionSourceCounts: [String: Int] = [:]
+        actionPageCounts: [String: Int] = [:], actionSourceCounts: [String: Int] = [:],
+        languageCounts: [String: Int] = [:], qrLanguageCounts: [String: Int] = [:]
     ) {
         self.date = date
         self.counts = counts
@@ -103,6 +110,8 @@ struct DailyPageviews: Codable {
         self.uniqueVisitors = uniqueVisitors
         self.actionPageCounts = actionPageCounts
         self.actionSourceCounts = actionSourceCounts
+        self.languageCounts = languageCounts
+        self.qrLanguageCounts = qrLanguageCounts
     }
 
     init(from decoder: Decoder) throws {
@@ -131,6 +140,8 @@ struct DailyPageviews: Codable {
         uniqueVisitors = try container.decodeIfPresent(Int.self, forKey: .uniqueVisitors) ?? 0
         actionPageCounts = try container.decodeIfPresent([String: Int].self, forKey: .actionPageCounts) ?? [:]
         actionSourceCounts = try container.decodeIfPresent([String: Int].self, forKey: .actionSourceCounts) ?? [:]
+        languageCounts = try container.decodeIfPresent([String: Int].self, forKey: .languageCounts) ?? [:]
+        qrLanguageCounts = try container.decodeIfPresent([String: Int].self, forKey: .qrLanguageCounts) ?? [:]
     }
 }
 
@@ -163,9 +174,12 @@ struct AnalyticsSummary: Content {
     var actions: [LabelCount]
     var actionsByPage: [ActionCount]
     var actionsBySource: [ActionCount]
+    /// Visits by device language, all and from QR cards.
+    var languages: [LabelCount]
+    var qrLanguages: [LabelCount]
 }
 
-struct LabelCount: Content {
+struct LabelCount: Content, Equatable {
     var label: String
     var count: Int
 }
@@ -297,6 +311,28 @@ final class AnalyticsStore: @unchecked Sendable {
         guard let text = value?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), !text.isEmpty, text.count <= 60,
               text.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "-.:_".contains($0)) }) else { return nil }
         return text
+    }
+
+    /// A device language tag reduced to language + region, normalized:
+    /// "en-us" → "en-US", "zh-Hant-TW" → "zh-Hant", "es" → "es". Nil for
+    /// anything that isn't a plausible BCP 47 tag.
+    static func cleanLanguage(_ value: String?) -> String? {
+        guard let text = value?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty, text.count <= 35 else { return nil }
+        let parts = text.replacingOccurrences(of: "_", with: "-").split(separator: "-").map(String.init)
+        guard let first = parts.first, (2...3).contains(first.count), first.allSatisfy({ $0.isASCII && $0.isLetter }) else { return nil }
+        var tag = first.lowercased()
+        if parts.count > 1 {
+            let second = parts[1]
+            guard second.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) else { return tag }
+            if second.count == 2 && second.allSatisfy(\.isLetter) {
+                tag += "-" + second.uppercased()
+            } else if second.count == 3 && second.allSatisfy(\.isNumber) {
+                tag += "-" + second
+            } else if second.count == 4 && second.allSatisfy(\.isLetter) {
+                tag += "-" + second.prefix(1).uppercased() + second.dropFirst().lowercased()
+            }
+        }
+        return tag
     }
 
     /// A site path like "/menu": starts with "/", no query, at most 100 characters.
@@ -547,11 +583,16 @@ final class AnalyticsStore: @unchecked Sendable {
 
     /// The first page of a browser tab session: where it came from and
     /// where it landed. `visitorId` is only used to count unique visitors.
-    func recordVisit(source: String, landing: String, campaign: String?, visitorId: String?) {
+    func recordVisit(source: String, landing: String, campaign: String?, visitorId: String?, language: String? = nil) {
         lock.lock()
         defer { lock.unlock() }
         try? loadIfNeeded()
         let idx = todayIndex()
+        let language = language ?? "unknown"
+        days[idx].languageCounts[language, default: 0] += 1
+        if source == "qr" {
+            days[idx].qrLanguageCounts[language, default: 0] += 1
+        }
         days[idx].sourceCounts[source, default: 0] += 1
         days[idx].landingCounts[landing, default: 0] += 1
         if let campaign {
@@ -634,7 +675,11 @@ final class AnalyticsStore: @unchecked Sendable {
         var campaignTotals: [String: Int] = [:]
         var actionPageTotals: [String: Int] = [:]
         var actionSourceTotals: [String: Int] = [:]
+        var languageTotals: [String: Int] = [:]
+        var qrLanguageTotals: [String: Int] = [:]
         for day in recent {
+            day.languageCounts.forEach { languageTotals[$0.key, default: 0] += $0.value }
+            day.qrLanguageCounts.forEach { qrLanguageTotals[$0.key, default: 0] += $0.value }
             botViewTotal += day.botViews
             uniqueVisitorTotal += day.uniqueVisitors
             day.sourceCounts.forEach { sourceTotals[$0.key, default: 0] += $0.value }
@@ -800,7 +845,9 @@ final class AnalyticsStore: @unchecked Sendable {
                 result[String(entry.key.split(separator: "|", maxSplits: 1).first ?? ""), default: 0] += entry.value
             }),
             actionsByPage: Self.actionCounts(actionPageTotals),
-            actionsBySource: Self.actionCounts(actionSourceTotals)
+            actionsBySource: Self.actionCounts(actionSourceTotals),
+            languages: Self.ranked(languageTotals, limit: 40),
+            qrLanguages: Self.ranked(qrLanguageTotals, limit: 40)
         )
     }
 
